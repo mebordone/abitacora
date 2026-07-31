@@ -88,8 +88,8 @@ def system_prompt() -> str:
 
 
 # Schemas en formato OpenAI/Ollama tools. El modelo solo "ve" estos nombres
-# y descripciones: si un filtro no está acá (ej. excluir_prioridad), no puede
-# pedirlo aunque exista en Python.
+# y descripciones: si un filtro no está acá, no puede pedirlo aunque exista
+# en Python (todos los filtros públicos de listar_tareas están en el schema).
 TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "type": "function",

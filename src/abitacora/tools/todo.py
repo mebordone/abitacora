@@ -29,7 +29,8 @@ hacen los LLM, y el total correcto suele tapar subtotales inventados.
 
 Escrituras: si ``dry_run`` o no ``allow_write``, las mutaciones devuelven
 ``escrito: false`` y la propuesta, sin tocar disco. Con escritura habilitada,
-``confirm`` puede vetoar la operación.
+hace falta un callback ``confirm`` (o ``--yes`` en la CLI); ``confirm=None``
+rechaza la mutación. ``confirm`` también puede vetoar la operación.
 """
 
 from __future__ import annotations
@@ -220,8 +221,9 @@ class TodoStore:
                 "proposal": proposal,
             }
 
-        if self.confirm and not self.confirm(proposal):
-            return {"ok": False, "escrito": False, "mensaje": "Cancelado por el usuario"}
+        blocked = self._gate_escritura(proposal)
+        if blocked is not None:
+            return blocked
 
         existing = ""
         if self.todo_path.exists():
@@ -233,7 +235,12 @@ class TodoStore:
         return {"ok": True, "escrito": True, "tarea": texto, "archivo": str(self.todo_path)}
 
     def completar_tarea(self, id_o_texto: str) -> dict:
-        """Mueve una línea de todo.txt a done.txt (o simula en dry-run)."""
+        """Mueve una línea de todo.txt a done.txt (o simula en dry-run).
+
+        ``id_o_texto`` es el número de **línea 1-based** del archivo (igual que
+        el ``id`` de ``listar_tareas``) o un fragmento de texto. No es atómico:
+        primero reescribe ``todo.txt`` y después append a ``done.txt``.
+        """
         found = self._find_open(id_o_texto)
         if "error" in found:
             return found
@@ -257,8 +264,9 @@ class TodoStore:
                 "proposal": proposal,
             }
 
-        if self.confirm and not self.confirm(proposal):
-            return {"ok": False, "escrito": False, "mensaje": "Cancelado por el usuario"}
+        blocked = self._gate_escritura(proposal)
+        if blocked is not None:
+            return blocked
 
         new_todo = [ln for i, ln in enumerate(lines) if i != match_idx]
         self.todo_path.write_text(
@@ -293,7 +301,8 @@ class TodoStore:
     ) -> dict:
         """Edita una línea abierta: reemplazo completo o parches (prioridad/due/tags).
 
-        ``prioridad=""`` o ``due=""`` quitan ese campo. ``proyecto_*`` y
+        ``id_o_texto`` es el número de **línea 1-based** del archivo o un fragmento
+        de texto. ``prioridad=""`` o ``due=""`` quitan ese campo. ``proyecto_*`` y
         ``contexto_*`` agregan/quitan tags ``+``/``@``. Misma política dry-run
         + confirmación que ``agregar_tarea`` / ``completar_tarea``.
         """
@@ -343,14 +352,9 @@ class TodoStore:
                 "proposal": proposal,
             }
 
-        if self.confirm and not self.confirm(proposal):
-            return {
-                "ok": False,
-                "escrito": False,
-                "antes": antes,
-                "despues": despues,
-                "mensaje": "Cancelado por el usuario",
-            }
+        blocked = self._gate_escritura(proposal)
+        if blocked is not None:
+            return {**blocked, "antes": antes, "despues": despues}
 
         lines[match_idx] = despues
         self.todo_path.write_text(
@@ -364,33 +368,72 @@ class TodoStore:
             "archivo": str(self.todo_path),
         }
 
+    def _gate_escritura(self, proposal: str) -> dict | None:
+        """Exige callback de confirmación cuando allow_write está activo.
+
+        Returns None si se puede continuar; un dict de error/cancelación si no.
+        """
+        if self.confirm is None:
+            return {
+                "ok": False,
+                "escrito": False,
+                "error": (
+                    "escritura requiere confirm callback o --yes "
+                    "(allow_write=True con confirm=None está prohibido)"
+                ),
+            }
+        if not self.confirm(proposal):
+            return {"ok": False, "escrito": False, "mensaje": "Cancelado por el usuario"}
+        return None
+
     def _find_open(self, id_o_texto: str) -> dict:
-        """Localiza una tarea abierta por id 1-based o búsqueda tolerante de texto."""
+        """Localiza una tarea abierta por id de línea 1-based o texto.
+
+        El ``id`` es el número de línea física del archivo (1-based), igual que
+        el campo ``id`` de ``listar_tareas``. Líneas vacías y comentarios ``#``
+        no son tareas válidas. Si el texto coincide con más de una línea,
+        pide precisión en vez de tomar la primera.
+        """
         needle = (id_o_texto or "").strip()
         if not needle:
             return {"error": "id_o_texto vacío"}
         lines = self._read_lines(self.todo_path)
-        match_idx = None
-        match_line = None
 
         if needle.isdigit():
             n = int(needle)
-            if 1 <= n <= len(lines):
-                match_idx = n - 1
-                match_line = lines[match_idx]
-        else:
-            candidatos = [
-                {"idx": idx, "texto": line, "line": line}
-                for idx, line in enumerate(lines)
-                if line.strip() and not line.strip().startswith("#")
-            ]
-            filtrados = _filtrar_por_texto(candidatos, needle)
-            if filtrados:
-                match_idx = filtrados[0]["idx"]
-                match_line = filtrados[0]["line"]
+            if not (1 <= n <= len(lines)):
+                return {"error": f"No encontré la tarea: {needle}"}
+            match_line = lines[n - 1]
+            stripped = match_line.strip()
+            if not stripped:
+                return {"error": f"La línea {n} está vacía; no es una tarea"}
+            if stripped.startswith("#"):
+                return {"error": f"La línea {n} es un comentario; no es una tarea"}
+            return {"idx": n - 1, "line": match_line, "lines": lines}
 
-        if match_idx is None or match_line is None or not match_line.strip():
+        candidatos = [
+            {"idx": idx, "texto": line, "line": line}
+            for idx, line in enumerate(lines)
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        filtrados = _filtrar_por_texto(candidatos, needle)
+        if not filtrados:
             return {"error": f"No encontré la tarea: {needle}"}
+        if len(filtrados) > 1:
+            preview = [
+                {"id": it["idx"] + 1, "texto": (it["texto"] or "").strip()[:80]}
+                for it in filtrados[:5]
+            ]
+            return {
+                "error": (
+                    f"Varias tareas coinciden con {needle!r}; "
+                    "indicá el id de línea o un texto más específico"
+                ),
+                "coincidencias": preview,
+                "total_coincidencias": len(filtrados),
+            }
+        match_idx = filtrados[0]["idx"]
+        match_line = filtrados[0]["line"]
         return {"idx": match_idx, "line": match_line, "lines": lines}
 
 

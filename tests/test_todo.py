@@ -112,3 +112,74 @@ def test_editar_agrega_y_quita_contexto(tmp_path: Path):
     quita = store.editar_tarea("mudanza", contexto_del="casa")
     assert "@casa" not in quita["despues"]
     assert "+hogar" in quita["despues"]
+
+
+def test_escritura_sin_confirm_rechazada(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("(A) existente +test\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(
+        todo_path=todo, done_path=done, dry_run=False, allow_write=True, confirm=None
+    )
+    result = store.agregar_tarea("(B) nueva +test")
+    assert result["escrito"] is False
+    assert "error" in result
+    assert todo.read_text(encoding="utf-8") == "(A) existente +test\n"
+
+
+def test_escritura_con_confirm_aceptada(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("(A) existente +test\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(
+        todo_path=todo,
+        done_path=done,
+        dry_run=False,
+        allow_write=True,
+        confirm=lambda _p: True,
+    )
+    result = store.agregar_tarea("(B) nueva +test")
+    assert result["escrito"] is True
+    assert "(B) nueva +test" in todo.read_text(encoding="utf-8")
+
+
+def test_id_sobre_comentario_rechazado(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("# nota\n(A) real +test\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(todo_path=todo, done_path=done, dry_run=True, allow_write=False)
+    result = store.completar_tarea("1")
+    assert "error" in result
+    assert "comentario" in result["error"].lower()
+
+
+def test_id_sobre_linea_vacia_rechazado(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("\n(A) real +test\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(todo_path=todo, done_path=done, dry_run=True, allow_write=False)
+    result = store.completar_tarea("1")
+    assert "error" in result
+    assert "vacía" in result["error"].lower()
+
+
+def test_texto_ambiguo_pide_precision(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text(
+        "(A) comprar cafe +casa\n"
+        "(B) comprar filtros +casa\n",
+        encoding="utf-8",
+    )
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(todo_path=todo, done_path=done, dry_run=True, allow_write=False)
+    result = store.completar_tarea("comprar")
+    assert "error" in result
+    assert "coinciden" in result["error"].lower()
+    assert result["total_coincidencias"] == 2
+    assert len(result["coincidencias"]) == 2
+
