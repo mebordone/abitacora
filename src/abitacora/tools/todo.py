@@ -2,11 +2,15 @@
 
 Formato abierto (todo.txt)::
 
-    (A) describir la tarea +proyecto due:2026-03-01
+    (A) describir la tarea +proyecto @contexto due:2026-03-01
+
+Los proyectos se marcan con ``+`` y los contextos con ``@`` (dónde/con qué se
+hace la tarea, ej. ``@casa``, ``@compu``). Ambos son ortogonales: una tarea
+puede tener varios de cada uno, y se parsean a listas separadas.
 
 Formato completado (done.txt)::
 
-    x 2026-03-31 (B) tarea hecha +proyecto
+    x 2026-03-31 (B) tarea hecha +proyecto @contexto
     x 2026-03-31 2026-03-08 otra con fecha de creación +proyecto
 
 Las dos fechas de una tarea abierta significan cosas distintas y confundirlas
@@ -41,6 +45,7 @@ from abitacora.tools.tiempo import hoy_date, parse_iso_date
 
 PRIORITY_RE = re.compile(r"^\(([A-Z])\)\s+")
 PROJECT_RE = re.compile(r"(?:^|\s)(\+[^\s]+)")
+CONTEXT_RE = re.compile(r"(?:^|\s)(@[^\s]+)")
 DUE_RE = re.compile(r"(?:^|\s)due:(\d{4}-\d{2}-\d{2})\b")
 CREATED_RE = re.compile(r"^(?:\([A-Z]\)\s+)?(\d{4}-\d{2}-\d{2})(?=\s)")
 DONE_RE = re.compile(
@@ -95,6 +100,7 @@ class TodoStore:
     def listar_tareas(
         self,
         proyecto: str | None = None,
+        contexto: str | None = None,
         prioridad: str | None = None,
         texto: str | None = None,
         excluir_prioridad: str | list[str] | None = None,
@@ -111,6 +117,7 @@ class TodoStore:
         lines = self._read_lines(self.todo_path)
         matches: list[dict] = []
         proyecto_norm = _normalize_project(proyecto)
+        contexto_norm = _normalize_context(contexto)
         prioridad_norm = _normalize_priority(prioridad)
         excluidas = _normalize_priorities(excluir_prioridad)
         solo_vencidas = _as_bool(vencidas)
@@ -123,6 +130,8 @@ class TodoStore:
                 continue
             item = _parse_open_task(idx, raw, hoy)
             if proyecto_norm and proyecto_norm not in item["proyectos"]:
+                continue
+            if contexto_norm and contexto_norm not in item["contextos"]:
                 continue
             if prioridad_norm and item["prioridad"] != prioridad_norm:
                 continue
@@ -154,12 +163,14 @@ class TodoStore:
         desde: str | None = None,
         hasta: str | None = None,
         proyecto: str | None = None,
+        contexto: str | None = None,
         solo_resumen: Any = False,
     ) -> dict:
-        """Filtra done.txt por texto, proyecto y rango de fecha de completado."""
+        """Filtra done.txt por texto, proyecto, contexto y rango de fecha de completado."""
         lines = self._read_lines(self.done_path)
         matches: list[dict] = []
         proyecto_norm = _normalize_project(proyecto)
+        contexto_norm = _normalize_context(contexto)
         desde_d = parse_iso_date(desde) if desde else None
         hasta_d = parse_iso_date(hasta) if hasta else None
 
@@ -174,6 +185,8 @@ class TodoStore:
             if hasta_d and completed > hasta_d:
                 continue
             if proyecto_norm and proyecto_norm not in item["proyectos"]:
+                continue
+            if contexto_norm and contexto_norm not in item["contextos"]:
                 continue
             matches.append(item)
 
@@ -275,10 +288,13 @@ class TodoStore:
         due: str | None = None,
         proyecto_add: str | None = None,
         proyecto_del: str | None = None,
+        contexto_add: str | None = None,
+        contexto_del: str | None = None,
     ) -> dict:
         """Edita una línea abierta: reemplazo completo o parches (prioridad/due/tags).
 
-        ``prioridad=""`` o ``due=""`` quitan ese campo. Misma política dry-run
+        ``prioridad=""`` o ``due=""`` quitan ese campo. ``proyecto_*`` y
+        ``contexto_*`` agregan/quitan tags ``+``/``@``. Misma política dry-run
         + confirmación que ``agregar_tarea`` / ``completar_tarea``.
         """
         found = self._find_open(id_o_texto)
@@ -297,6 +313,8 @@ class TodoStore:
                 due=due,
                 proyecto_add=proyecto_add,
                 proyecto_del=proyecto_del,
+                contexto_add=contexto_add,
+                contexto_del=contexto_del,
             )
 
         if despues == antes:
@@ -462,17 +480,24 @@ def _resumir(tareas: list[dict]) -> dict:
     """Conteos ya calculados sobre el conjunto filtrado."""
     por_prioridad: dict[str, int] = {}
     por_proyecto: dict[str, int] = {}
+    por_contexto: dict[str, int] = {}
     for t in tareas:
         clave = t.get("prioridad") or "sin_prioridad"
         por_prioridad[clave] = por_prioridad.get(clave, 0) + 1
         for proyecto in set(t.get("proyectos") or []):
             por_proyecto[proyecto] = por_proyecto.get(proyecto, 0) + 1
+        for contexto in set(t.get("contextos") or []):
+            por_contexto[contexto] = por_contexto.get(contexto, 0) + 1
     return {
         "por_prioridad": dict(sorted(por_prioridad.items())),
         "por_proyecto": dict(
             sorted(por_proyecto.items(), key=lambda kv: (-kv[1], kv[0]))
         ),
+        "por_contexto": dict(
+            sorted(por_contexto.items(), key=lambda kv: (-kv[1], kv[0]))
+        ),
         "proyectos_distintos": len(por_proyecto),
+        "contextos_distintos": len(por_contexto),
         "con_vencimiento": sum(1 for t in tareas if t.get("vencimiento")),
         "vencidas": sum(1 for t in tareas if t.get("vencida")),
     }
@@ -498,6 +523,16 @@ def _normalize_project(proyecto: str | None) -> str | None:
     return proyecto.lower()
 
 
+def _normalize_context(contexto: str | None) -> str | None:
+    """Acepta 'casa' o '@casa' → '@casa' en minúsculas."""
+    if not contexto:
+        return None
+    contexto = contexto.strip()
+    if not contexto.startswith("@"):
+        contexto = "@" + contexto
+    return contexto.lower()
+
+
 def _aplicar_parches(
     linea: str,
     *,
@@ -505,6 +540,8 @@ def _aplicar_parches(
     due: str | None = None,
     proyecto_add: str | None = None,
     proyecto_del: str | None = None,
+    contexto_add: str | None = None,
+    contexto_del: str | None = None,
 ) -> str:
     """Aplica parches sobre una línea todo.txt sin tocar el resto del texto."""
     out = linea.strip()
@@ -521,25 +558,42 @@ def _aplicar_parches(
         if fecha:
             out = f"{out} due:{fecha[:10]}"
 
-    tag_del = _normalize_project(proyecto_del) if proyecto_del is not None else None
-    if tag_del:
-        out = re.sub(
-            rf"(?:^|\s){re.escape(tag_del)}\b",
-            "",
-            out,
-            flags=re.IGNORECASE,
-        )
-        out = re.sub(r"\s+", " ", out).strip()
+    proj_del = _normalize_project(proyecto_del) if proyecto_del is not None else None
+    if proj_del:
+        out = _quitar_tag(out, proj_del)
 
-    tag_add = _normalize_project(proyecto_add) if proyecto_add is not None else None
-    if tag_add and tag_add.lower() not in {p.lower() for p in _projects(out)}:
-        out = f"{out} {tag_add}"
+    proj_add = _normalize_project(proyecto_add) if proyecto_add is not None else None
+    if proj_add and proj_add.lower() not in {p.lower() for p in _projects(out)}:
+        out = f"{out} {proj_add}"
+
+    ctx_del = _normalize_context(contexto_del) if contexto_del is not None else None
+    if ctx_del:
+        out = _quitar_tag(out, ctx_del)
+
+    ctx_add = _normalize_context(contexto_add) if contexto_add is not None else None
+    if ctx_add and ctx_add.lower() not in {c.lower() for c in _contexts(out)}:
+        out = f"{out} {ctx_add}"
 
     return out.strip()
 
 
+def _quitar_tag(text: str, tag: str) -> str:
+    """Quita un tag +proyecto o @contexto de la línea, normalizando espacios."""
+    text = re.sub(
+        rf"(?:^|\s){re.escape(tag)}\b",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def _projects(text: str) -> list[str]:
     return [m.group(1).lower() for m in PROJECT_RE.finditer(text)]
+
+
+def _contexts(text: str) -> list[str]:
+    return [m.group(1).lower() for m in CONTEXT_RE.finditer(text)]
 
 
 def _parse_open_task(idx: int, raw: str, hoy: date) -> dict:
@@ -555,6 +609,7 @@ def _parse_open_task(idx: int, raw: str, hoy: date) -> dict:
         "texto": raw,
         "prioridad": prioridad,
         "proyectos": _projects(raw),
+        "contextos": _contexts(raw),
         "fecha_creada": creada.group(1) if creada else None,
         "vencimiento": vencimiento,
         "vencida": bool(vencimiento) and parse_iso_date(vencimiento) < hoy,
@@ -569,6 +624,7 @@ def _parse_done_task(idx: int, raw: str) -> dict:
             "texto": raw,
             "fecha_completada": "1970-01-01",
             "proyectos": _projects(raw),
+            "contextos": _contexts(raw),
             "prioridad": None,
         }
     body = m.group("body")
@@ -584,4 +640,5 @@ def _parse_done_task(idx: int, raw: str) -> dict:
         "fecha_creada": m.group("created"),
         "prioridad": prioridad,
         "proyectos": _projects(body),
+        "contextos": _contexts(body),
     }

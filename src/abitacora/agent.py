@@ -45,6 +45,8 @@ Reglas:
 - Respondé en español, claro y concreto.
 - Usá herramientas cuando haga falta datos reales. No inventes tareas.
 - Los proyectos se escriben con + (ej. +doctorado, +famaf, +keylab).
+- Los contextos se escriben con @ (dónde/con qué se hace: @casa, @compu, @llamadas).
+  Filtralos con el parámetro contexto de listar_tareas, no leyendo el texto.
 - Prioridades son letras entre paréntesis: (A), (B), (C), (D). Pasá solo la letra
   (A), no "(A)", a los filtros de prioridad.
 - Si una búsqueda no encuentra nada, decilo explícitamente. Nunca inventes ítems.
@@ -104,11 +106,13 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "description": (
                 "Lista y filtra tareas abiertas de todo.txt. "
                 "proyecto es un tag +nombre (con o sin +). "
+                "contexto es un tag @nombre (con o sin @; dónde/con qué se hace). "
                 "prioridad es una letra A-Z (sin paréntesis). "
                 "texto acepta frase o palabras sueltas (ITV encuentra 'ITV (junio) +auto'). "
                 "excluir_prioridad descarta prioridades (ej. C o 'C,D'). "
                 "Siempre devuelve un bloque 'resumen' con los conteos ya calculados "
-                "(por_prioridad, por_proyecto, proyectos_distintos, vencidas): "
+                "(por_prioridad, por_proyecto, por_contexto, proyectos_distintos, "
+                "contextos_distintos, vencidas): "
                 "usalo para responder cuántas/cuáles en vez de contar a mano."
             ),
             "parameters": {
@@ -117,6 +121,10 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "proyecto": {
                         "type": "string",
                         "description": "Filtro de proyecto, ej. doctorado o +doctorado",
+                    },
+                    "contexto": {
+                        "type": "string",
+                        "description": "Filtro de contexto, ej. casa o @casa",
                     },
                     "prioridad": {
                         "type": "string",
@@ -178,6 +186,10 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "desde": {"type": "string", "description": "Fecha ISO inclusive"},
                     "hasta": {"type": "string", "description": "Fecha ISO inclusive"},
                     "proyecto": {"type": "string"},
+                    "contexto": {
+                        "type": "string",
+                        "description": "Filtro de contexto, ej. casa o @casa",
+                    },
                     "solo_resumen": {
                         "type": "boolean",
                         "description": (
@@ -239,7 +251,8 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "Propone editar una tarea abierta (por id o texto parcial). "
                 "Pasá 'texto' para reemplazar la línea entera, o parches: "
                 "prioridad (letra o '' para quitar), due (YYYY-MM-DD o '' para quitar), "
-                "proyecto_add / proyecto_del. En dry-run no escribe."
+                "proyecto_add / proyecto_del, contexto_add / contexto_del. "
+                "En dry-run no escribe."
             ),
             "parameters": {
                 "type": "object",
@@ -267,6 +280,14 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "proyecto_del": {
                         "type": "string",
                         "description": "Tag +proyecto a quitar",
+                    },
+                    "contexto_add": {
+                        "type": "string",
+                        "description": "Tag @contexto a agregar",
+                    },
+                    "contexto_del": {
+                        "type": "string",
+                        "description": "Tag @contexto a quitar",
                     },
                 },
                 "required": ["id_o_texto"],
