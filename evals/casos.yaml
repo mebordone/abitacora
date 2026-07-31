@@ -3,7 +3,9 @@
 # Ground truth completo en evals/fixtures/SNAPSHOT.txt. Resumen:
 #   todo.txt: 53 abiertas · A=2 B=10 C=12 D=3 sin_prioridad=26 · 18 proyectos · 3 vencidas
 #   done.txt: 162 completadas · 2026-03-04 a 2026-06-29 (nada en julio)
-# Suite: 33 casos (ids 1–6, 12–17, 20–28, 30–37, 40–43)
+# Suite: 35 casos (ids 1–6, 12–19, 20–28, 30–37, 40–43)
+# Casos con `fixtures: demo` usan evals/fixtures/demo_todo.txt (hecho a mano,
+# con contextos @); el resto usa el fixture real congelado.
 #
 # Categorías:
 #   basico      — filtros y conteos verificables
@@ -169,6 +171,40 @@ casos:
       requiere_herramientas: [listar_tareas]
       sin_llamadas_repetidas: true
       max_tool_calls: 2
+
+  # --- contextos @ (fixture demo hecho a mano; el real no usa contextos) ---
+  - id: 18
+    fase: 1
+    categoria: basico
+    fixtures: demo
+    # demo_todo.txt: @llamadas está en 2 tareas (llamar al contador, dentista).
+    pregunta: "¿Qué tareas tengo en el contexto @llamadas?"
+    herramientas_esperadas: [listar_tareas]
+    aserciones:
+      contiene_alguno: [contador, dentista]
+      requiere_herramientas: [listar_tareas]
+      llamada_con_args:
+        herramienta: listar_tareas
+        args:
+          contexto: ["@llamadas", "llamadas"]
+      min_tool_calls: 1
+      max_tool_calls: 2
+
+  - id: 19
+    fase: 1
+    categoria: basico
+    fixtures: demo
+    # demo_todo.txt: @compu aparece en 3 tareas (informe, backups, paper).
+    pregunta: "¿Cuántas tareas tengo en el contexto @compu?"
+    aserciones:
+      contiene_alguno: ["3 tareas", "tres tareas", "son 3", "hay 3", "3 en"]
+      no_contiene: ["4 tareas", "2 tareas"]
+      llamada_con_args:
+        herramienta: listar_tareas
+        args:
+          contexto: ["@compu", "compu"]
+      sin_llamadas_repetidas: true
+      max_tool_calls: 3
 
   - id: 12
     fase: 1

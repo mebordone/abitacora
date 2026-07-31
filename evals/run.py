@@ -21,6 +21,7 @@ import json
 import re
 import sys
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -31,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from abitacora.agent import Agent, AgentResult  # noqa: E402
-from abitacora.config import Settings, use_fixtures  # noqa: E402
+from abitacora.config import Settings, fixtures_dir, use_fixtures  # noqa: E402
 
 
 def load_casos(path: Path) -> list[dict]:
@@ -286,7 +287,22 @@ def main() -> None:
     print()
 
     summary = []
-    agent = Agent(settings, confirm=None)
+    # Un agente por set de fixtures: la mayoría usa el fixture real congelado;
+    # los casos con `fixtures: demo` usan un todo.txt didáctico hecho a mano
+    # (contextos @, toda la spec) para no alterar el ground-truth real.
+    agentes: dict[str, Agent] = {}
+
+    def get_agent(fixtures_name: str | None) -> Agent:
+        key = fixtures_name or "real"
+        if key not in agentes:
+            s = replace(settings)
+            if key == "demo":
+                root = fixtures_dir()
+                s.todo_path = root / "demo_todo.txt"
+                s.done_path = root / "demo_done.txt"
+            agentes[key] = Agent(s, confirm=None)
+        return agentes[key]
+
     latencias_casos: list[float] = []
 
     for caso_idx, caso in enumerate(casos):
@@ -297,6 +313,7 @@ def main() -> None:
             )
         )
         print(f"=== caso {caso['id']}: {label}")
+        agent = get_agent(caso.get("fixtures"))
         rep_results = []
         for rep in range(1, args.reps + 1):
             inicio = time.monotonic()

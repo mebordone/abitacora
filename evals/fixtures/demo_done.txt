@@ -1,0 +1,2 @@
+x 2026-07-20 (A) Enviar factura de junio +finanzas @compu
+x 2026-07-18 2026-07-10 Cambiar cubierta del auto +auto @taller

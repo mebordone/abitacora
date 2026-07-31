@@ -1,0 +1,11 @@
+# Fixture DIDACTICO hecho a mano (no es el todo.txt real).
+# Ejercita toda la especificacion todo.txt: prioridad (A), fecha de creacion,
+# proyectos +, contextos @ y key:value (due:). Se usa solo en casos marcados
+# con `fixtures: demo`, para no alterar el ground-truth del fixture real.
+(A) Preparar informe trimestral +trabajo @compu due:2026-08-05
+(A) Llamar al contador +finanzas @llamadas
+(B) Comprar cafe y filtros +casa @compras
+(B) Revisar backups del NAS +infra @casa @compu
+(C) Leer paper de difusion +doctorado @compu
+2026-07-15 Regar las plantas +casa @casa
+Sacar turno con el dentista +salud @llamadas
