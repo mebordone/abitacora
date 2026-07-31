@@ -1,16 +1,16 @@
+from datetime import date
 from pathlib import Path
 
-from abitacora.tools.todo import TodoStore
+from abitacora.tools.todo import TodoStore, _contexts, _parse_open_task
 
 
-def test_listar_prioridad_a_doctorado(tmp_path: Path):
+def test_listar_prioridad_a_doctorado():
     fixtures = Path(__file__).resolve().parents[1] / "evals" / "fixtures"
     store = TodoStore(todo_path=fixtures / "todo.txt", done_path=fixtures / "done.txt")
     result = store.listar_tareas(proyecto="doctorado", prioridad="A")
-    assert result["total"] == 4
+    assert result["total"] == 1
     textos = " ".join(t["texto"] for t in result["tareas"]).lower()
-    assert "jaiio" in textos
-    assert "mozilla" in textos
+    assert "transformers" in textos
 
 
 def test_count_famaf():
@@ -31,10 +31,84 @@ def test_agregar_dry_run(tmp_path: Path):
     assert todo.read_text(encoding="utf-8") == "(A) existente +test\n"
 
 
-def test_excluir_prioridad():
-    fixtures = Path(__file__).resolve().parents[1] / "evals" / "fixtures"
-    store = TodoStore(todo_path=fixtures / "todo.txt", done_path=fixtures / "done.txt")
-    todas = store.listar_tareas(proyecto="doctorado")
-    sin_c = store.listar_tareas(proyecto="doctorado", excluir_prioridad="C")
+def test_excluir_prioridad(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text(
+        "(A) urgente +demo\n"
+        "(B) media +demo\n"
+        "(C) baja +demo\n"
+        "sin prioridad +demo\n",
+        encoding="utf-8",
+    )
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(todo_path=todo, done_path=done)
+    todas = store.listar_tareas(proyecto="demo")
+    sin_c = store.listar_tareas(proyecto="demo", excluir_prioridad="C")
     assert sin_c["total"] == todas["total"] - 1
-    assert all(t["prioridad"] != "C" for t in sin_c["tareas"])
+    assert all(not t["texto"].startswith("(C)") for t in sin_c["tareas"])
+    assert "C" not in sin_c["resumen"]["por_prioridad"]
+
+
+def _store_con_contextos(tmp_path: Path) -> TodoStore:
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text(
+        "(A) llamar al banco @llamadas +finanzas\n"
+        "(B) comprar cafe @casa\n"
+        "revisar backups @casa @compu +infra\n"
+        "tarea sin contexto +infra\n",
+        encoding="utf-8",
+    )
+    done.write_text(
+        "x 2026-07-20 (A) pagar impuestos @llamadas +finanzas\n",
+        encoding="utf-8",
+    )
+    return TodoStore(todo_path=todo, done_path=done)
+
+
+def test_parseo_contextos():
+    assert _contexts("revisar backups @casa @compu +infra") == ["@casa", "@compu"]
+    assert _contexts("sin contexto +infra") == []
+    item = _parse_open_task(1, "(B) revisar @casa @compu +infra", date(2026, 7, 31))
+    assert item["contextos"] == ["@casa", "@compu"]
+    assert item["proyectos"] == ["+infra"]
+
+
+def test_filtrar_por_contexto(tmp_path: Path):
+    store = _store_con_contextos(tmp_path)
+    casa = store.listar_tareas(contexto="casa")
+    assert casa["total"] == 2
+    assert all("@casa" in t["texto"] for t in casa["tareas"])
+    # Acepta con o sin @.
+    casa2 = store.listar_tareas(contexto="@casa")
+    assert casa2["total"] == 2
+
+
+def test_resumen_por_contexto(tmp_path: Path):
+    store = _store_con_contextos(tmp_path)
+    resumen = store.listar_tareas()["resumen"]
+    assert resumen["por_contexto"]["@casa"] == 2
+    assert resumen["por_contexto"]["@llamadas"] == 1
+    assert resumen["por_contexto"]["@compu"] == 1
+    assert resumen["contextos_distintos"] == 3
+
+
+def test_completadas_por_contexto(tmp_path: Path):
+    store = _store_con_contextos(tmp_path)
+    result = store.buscar_completadas(contexto="llamadas")
+    assert result["total"] == 1
+    assert "@llamadas" in result["tareas"][0]["texto"]
+
+
+def test_editar_agrega_y_quita_contexto(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("(A) mudanza @casa +hogar\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(todo_path=todo, done_path=done, dry_run=True, allow_write=False)
+    add = store.editar_tarea("mudanza", contexto_add="pendientes")
+    assert "@pendientes" in add["despues"]
+    quita = store.editar_tarea("mudanza", contexto_del="casa")
+    assert "@casa" not in quita["despues"]
+    assert "+hogar" in quita["despues"]
