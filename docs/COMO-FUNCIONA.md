@@ -6,8 +6,9 @@ Guía para leer el código y entender el bucle del agente (Fase 1).
 
 | Ruta | Rol |
 |------|-----|
-| `src/abitacora/cli.py` | Entrada: parsea flags, arma `Settings`, llama al agente |
-| `src/abitacora/config.py` | Modelo, rutas, dry-run, `num_ctx`, tope de pasos |
+| `src/abitacora/cli.py` | Entrada: parsea flags (`--demo`, `--fixtures`, `--write`), preflight, llama al agente |
+| `src/abitacora/config.py` | Modelo, rutas, dry-run, `num_ctx`, tope de pasos; `use_demo_fixtures` / `use_fixtures` |
+| `src/abitacora/preflight.py` | Comprueba archivos + Ollama + modelo antes de arrancar |
 | `src/abitacora/agent.py` | **Bucle** Ollama ↔ herramientas |
 | `src/abitacora/tools/todo.py` | Lectura/escritura de `todo.txt` / `done.txt` |
 | `src/abitacora/tools/tiempo.py` | `hoy()` / `hoy_date()` / `fecha_en_texto()` — reloj del agente |
@@ -44,7 +45,7 @@ Pregunta: *¿Qué tareas prioridad A de +doctorado?*
 
 1. System prompt + pregunta van a Ollama.
 2. El modelo responde con `listar_tareas(proyecto="+doctorado", prioridad="A")`.
-3. `TodoStore` filtra el fixture y devuelve JSON (`total: 4`, …).
+3. `TodoStore` filtra el fixture y devuelve JSON (`total: 1`, …).
 4. Eso se agrega como observación.
 5. El modelo redacta la respuesta final **sin** más tool calls.
 
@@ -52,7 +53,7 @@ En consola (verbose) se ve:
 
 ```text
 → [1] listar_tareas(proyecto='+doctorado', prioridad='A')
-← {"total": 4, "tareas": [...]}
+← {"total": 1, "tareas": [...]}
 ```
 
 ## Qué calcula Python y qué el modelo
@@ -118,7 +119,10 @@ El texto lo arma `fecha_en_texto()` sin depender de `locale`. Así no hay que ed
 ## Dry-run y --write
 
 - Default: `dry_run=True`, `allow_write=False` → `agregar_tarea` / `completar_tarea` / `editar_tarea` no tocan disco; devuelven `escrito: false`.
-- `--write`: habilita mutación + confirmación `sí/no` en la CLI.
+- `--write`: habilita mutación. `TodoStore` **exige** un callback de confirmación: con `confirm=None` la escritura se rechaza (no es opcional).
+- CLI: confirma con `sí/no`, o `--yes` para auto-confirmar. **`--write --fixtures` está bloqueado** (no se mutan los fixtures de evaluación).
+- El `id` de una tarea es el número de **línea 1-based** del archivo (el mismo que devuelve `listar_tareas`). Comentarios `#` y líneas vacías no son tareas; si el texto coincide con varias, la tool pide precisión.
+- `completar_tarea` no es atómico: primero reescribe `todo.txt` y después hace append a `done.txt`. Si el proceso muere a mitad, la tarea puede perderse del todo sin llegar a done. (Escritura atómica queda para Etapa 5 del roadmap.)
 - Para probar escrituras sin tocar producción: copiá Sync a `/tmp/abitacora-sandbox` y pasá `--todo` / `--done`.
 - Evals: siempre fixtures + dry-run. Si alguna tool devolviera `escrito: true`, el caso falla.
 
@@ -144,7 +148,12 @@ Si el modelo dice *“filtré la tarea C: proyectito…”*, una aserción `no_c
 
 `sin_llamadas_repetidas` cubre un caso aparte: el modelo llama dos veces a la misma herramienta con los mismos argumentos y descarta el resultado que ya tenía. No cambia la respuesta, pero duplica latencia y tokens, así que no se detecta mirando el texto.
 
-## Un fallo que la suite no veía
+## Un fallo que la suite no veía (incidente histórico)
+
+> **Nota:** los números de abajo (76 tareas, 14 vencidas, etc.) corresponden a un
+> snapshot viejo de `~/todo.txt` (abandonado en marzo). El fixture actual de
+> `evals/fixtures/` viene de `~/Sync/` (53 abiertas, 3 vencidas). El **patrón**
+> del fallo sigue siendo el que importa.
 
 La suite daba 24/24 con `qwen3.5:9b` mientras la sesión interactiva fallaba feo. Sobre una lista de 76 tareas, a "¿cuántas tareas vencidas tengo?" el agente respondía **14** cuando la respuesta era 2, y desglosaba las prioridades como A=5 B=27 C=19 sin-prioridad=25 cuando lo real era A=5 B=25 C=16 D=3 sin-prioridad=27: se olvidaba de la prioridad D y la fundía en C.
 

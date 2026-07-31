@@ -2,18 +2,22 @@
 
 Fecha: 2026-07-30 (noche)  
 Fixtures: `evals/fixtures/` (snapshot de `~/Sync/`, 53/162 líneas)  
-Casos: **33** · `reps=2` · `pass^k` = todas las reps OK  
+Casos medidos aquí: **33** (corrida histórica previa a los casos 18–19 de contextos `@`)  
+Suite actual en `evals/casos.yaml`: **35** casos (ids 1–6, 12–19, 20–28, 30–37, 40–43)  
+`reps=2` · `pass^k` = todas las reps OK  
 Contexto 8K · temperatura 0 · keep_alive 30m · GPU RTX 3090 24 GB  
 Fecha inyectada en system prompt (`fecha_texto` + ISO)
 
 Ver también: [`docs/COMO-FUNCIONA.md`](../docs/COMO-FUNCIONA.md).
 
-## Tabla principal (33 casos, fixtures Sync, post-optimización)
+## Tabla principal (corrida histórica 33 casos, post-optimización)
 
 | Modelo | Peso | pass^k | Vuelta | tools≈ | Notas |
 |--------|------|--------|--------|--------|-------|
 | **`qwen3.5:9b`** | 6.6 GB | **33/33** | 179 s | ~1.0 | Default. Caso 30 = 10/10 tras anti-relistar + fallback XML |
 | `gpt-oss:20b` | 13 GB | 3/3 en focales 1/30/43 | — | — | Sigue siendo más rápido; suite completa no re-corrida esta tanda |
+
+Los casos **18–19** (contextos `@` sobre `fixtures: demo`) se agregaron después; smoke 13–19 = 7/7 con qwen. La suite completa de 35 no se re-midió en esta tabla.
 
 Tabla intermedia (29 casos, pre-optimización, misma noche): qwen 26/29 · gpt-oss 25/29. Se mantiene qwen como default porque ahora también domina multi-turno.
 
@@ -161,7 +165,7 @@ Mitigaciones aplicadas: la ruta por defecto de `config.py` pasó a `~/Sync/`, co
 - [x] Default: se mantiene `qwen3.5:9b` (mejor pass^k); documentar `-m gpt-oss:20b` para multi-turno.
 - [x] Escritura sobre `/tmp/abitacora-sandbox` (agregar / completar / cancelar); Sync intacto.
 - [x] `editar_tarea` + casos 35–37 (3/3 pass^k con qwen).
-- [x] Optimizaciones de latencia/robustez (ver abajo). Suite Fase 1 = **33 casos**.
+- [x] Optimizaciones de latencia/robustez (ver abajo). Corrida documentada = **33 casos**; suite actual = **35** (más contextos 18–19).
 
 ## Optimizaciones (2026-07-30 noche)
 
@@ -178,7 +182,7 @@ Cambios:
 | Bucle | caché de lecturas por turno; fallback `tools=[]` si XML 500 y hay observaciones |
 | CLI | `--stream` opt-in |
 
-Resultado post-cambio (33 casos, incl. caso 28 de ITV):
+Resultado post-cambio (corrida histórica de 33 casos, incl. caso 28 de ITV; hoy la suite tiene 35):
 
 | Métrica | Antes | Después |
 |---------|-------|---------|

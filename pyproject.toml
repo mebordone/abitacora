@@ -3,6 +3,7 @@ name = "abitacora"
 version = "0.1.0"
 description = "Agente local didáctico para administrar tareas en formato todo.txt"
 readme = "README.md"
+license = { text = "MIT" }
 authors = [
     { name = "Matias Bordone", email = "mebordone@unc.edu.ar" }
 ]
