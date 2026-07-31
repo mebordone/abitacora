@@ -1,16 +1,18 @@
 # abitacora
 
-Agente local de bitácora personal (todo.txt; notas y Thunderbird en fases posteriores).
+Agente local **didáctico** para administrar tareas en formato [todo.txt](http://todotxt.org/), con modelos de lenguaje locales (Ollama). Proyecto minimal pero funcional para entender agentes por dentro: el bucle, las herramientas, sus parámetros, los tradeoffs y las problemáticas de los LLM locales.
+
+Soporta el formato completo de todo.txt: prioridad `(A)`, fecha de creación, fecha de completado, proyectos `+`, contextos `@` y `due:`.
 
 - Alcance: [`docs/DEFINICION-Y-ALCANCE.md`](docs/DEFINICION-Y-ALCANCE.md)
 - Cómo funciona el bucle: [`docs/COMO-FUNCIONA.md`](docs/COMO-FUNCIONA.md)
-- Resultados Fase 1: [`evals/RESULTADOS-FASE1.md`](evals/RESULTADOS-FASE1.md)
+- Resultados: [`evals/RESULTADOS-FASE1.md`](evals/RESULTADOS-FASE1.md)
 
 ## Requisitos
 
 - Python 3.12+
 - [Ollama](https://ollama.com) local
-- Default: `qwen3.5:9b` (**33/33** pass^k en la suite actual). Alternativa rápida: `-m gpt-oss:20b`
+- Default: `qwen3.5:9b`. Alternativa rápida: `-m gpt-oss:20b`
 - Inferencia: `num_ctx=8K`, `temperature=0`, `keep_alive=30m` (`AGENTE_KEEP_ALIVE`)
 
 ## Uso
@@ -18,6 +20,7 @@ Agente local de bitácora personal (todo.txt; notas y Thunderbird en fases poste
 ```bash
 uv sync
 uv run abitacora --fixtures "¿Qué tareas prioridad A tengo de +doctorado?"
+uv run abitacora --fixtures "¿Qué tengo en el contexto @casa?"
 uv run abitacora   # interactivo (~/Sync/todo.txt, dry-run)
 uv run abitacora --stream "¿Cuántas vencidas tengo?"  # respuesta en streaming
 uv run abitacora --write "Agregá (B) Revisar lab +famaf"  # confirma sí/no

@@ -67,7 +67,9 @@ Concretamente, `listar_tareas` y `buscar_completadas` devuelven un bloque `resum
   "resumen": {
     "por_prioridad": {"A": 2, "B": 10, "C": 12, "D": 3, "sin_prioridad": 26},
     "por_proyecto": {"+ideas": 11, "+viaLibre": 6, "…": 0},
+    "por_contexto": {"@casa": 2, "@compu": 1},
     "proyectos_distintos": 18,
+    "contextos_distintos": 2,
     "con_vencimiento": 3,
     "vencidas": 3
   }
@@ -75,6 +77,10 @@ Concretamente, `listar_tareas` y `buscar_completadas` devuelven un bloque `resum
 ```
 
 Con `solo_resumen=true` se omite la lista y quedan solo los conteos, que es lo que conviene para preguntas de "cuántas" sobre decenas de tareas.
+
+### Proyectos `+` y contextos `@`
+
+Son los dos ejes de clasificación de todo.txt y se tratan igual: `_projects`/`_contexts` los extraen con una regex (`+algo` / `@algo`), `listar_tareas` los filtra con los parámetros `proyecto` y `contexto` (aceptan el tag con o sin prefijo), y `_resumir` los cuenta en `por_proyecto`/`por_contexto`. La lección de §"qué calcula Python" aplica también acá: el modelo pide el filtro, no separa contextos leyendo el texto.
 
 ### Las dos fechas de una tarea
 
@@ -104,7 +110,7 @@ El texto lo arma `fecha_en_texto()` sin depender de `locale`. Así no hay que ed
 
 - **Inferencia:** `num_ctx=8K`, `temperature=0`, `keep_alive=30m` (configurable con `AGENTE_KEEP_ALIVE`) para bajar cold-start y prefill.
 - **Búsqueda tokenizada:** `texto="ITV del auto"` encuentra `(C) ITV (junio) +auto` sin tantear frases.
-- **Payloads magros:** cada tarea reinyectada lleva `id` + `texto` (+ `vencimiento`/`vencida` si aplica). Prioridad y proyectos siguen en `texto` y en `resumen`.
+- **Payloads magros:** cada tarea reinyectada lleva `id` + `texto` (+ `vencimiento`/`vencida` si aplica). Prioridad, proyectos y contextos siguen en `texto` y en `resumen`.
 - **Caché de lecturas** por turno: repetir `listar_tareas`/`buscar_completadas`/`hoy` con los mismos args no vuelve a leer disco.
 - **Fallback sin tools:** si Ollama responde 500 por XML malformado *y* ya hay observaciones `role=tool`, se pide una respuesta de texto puro con esos datos. Evita tumbar multi-turno (caso 30: 10/10).
 - **`--stream`:** la CLI puede imprimir la respuesta final en vivo; los evals no lo usan.

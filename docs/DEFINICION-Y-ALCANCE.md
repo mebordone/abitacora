@@ -2,11 +2,38 @@
 
 ## 1. Qué es este proyecto
 
-Experimento para **aprender cómo funciona un agente** (bucle razonamiento → herramienta → observación) y, al mismo tiempo, **evaluar qué tipo de producto se puede construir o vender** sobre ese patrón.
+Proyecto **didáctico, minimal pero funcional**, para **aprender cómo funciona un agente** (bucle razonamiento → herramienta → observación) sobre un caso útil y acotado: administrar tareas en formato **todo.txt** con **modelos de lenguaje locales** (Ollama).
 
-El dominio de prueba es personal: bitácora de tareas (`todo.txt`), notas Markdown, correo y calendario de Thunderbird.
+El foco es entender, de punta a punta y con un ejemplo real, las piezas de un agente: el bucle, las **funciones/herramientas** que expone, sus **parámetros**, los **tradeoffs** de diseño (qué calcula Python y qué el modelo, cuánto contexto, qué modelo) y las **problemáticas propias de los LLM locales** (tool calling frágil, alucinación de subtotales, errores intermitentes).
 
-No es un producto listo para terceros. Es una **maqueta realista** del esqueleto que suele venderse: un agente con pocas herramientas que lee fuentes propias, cruza información y propone acciones verificables.
+De paso, y de forma secundaria, sirve para **entender qué tipo de producto** se puede construir sobre este patrón: un agente con pocas herramientas que lee una fuente propia, la interpreta y propone acciones verificables. No es un producto para terceros ni pretende serlo.
+
+El dominio es un único archivo de texto plano por el que vale la pena construir todo esto: `~/Sync/todo.txt` (y su `done.txt`).
+
+---
+
+## El formato todo.txt
+
+El proyecto sigue la especificación de [todo.txt](http://todotxt.org/): tareas en un archivo de texto plano, una por línea, legible por humanos y por máquinas. Esa simplicidad es justamente lo que lo vuelve un buen caso de estudio: el "esquema" cabe en un párrafo y toda la complejidad queda del lado del agente.
+
+Elementos del formato (una tarea puede combinar varios):
+
+| Elemento | Sintaxis | Ejemplo | Significado |
+|----------|----------|---------|-------------|
+| Prioridad | `(A)` … `(Z)` al inicio | `(A) Escribir informe` | Urgencia; `(A)` es la más alta |
+| Fecha de creación | `YYYY-MM-DD` tras la prioridad | `2026-07-15 Regar plantas` | **Cuándo se anotó** (no es vencimiento) |
+| Proyecto | `+nombre` | `+doctorado` | A qué proyecto pertenece |
+| Contexto | `@nombre` | `@casa`, `@llamadas` | Dónde / con qué se hace |
+| `key:value` | `clave:valor` | `due:2026-08-05` | Metadato libre; `due:` se usa como vencimiento |
+
+Las tareas completadas se archivan en `done.txt` con el prefijo `x` y la fecha de completado:
+
+```text
+x 2026-07-20 (A) Enviar factura +finanzas @compu
+x 2026-07-18 2026-07-10 Cambiar cubierta +auto @taller
+```
+
+Qué maneja el agente hoy: prioridad, fecha de creación, fecha de completado, proyectos `+`, contextos `@` y `due:`. Los dos usos de fecha (creación vs. `due:`) se parsean por separado a propósito, porque confundirlos es una fuente clásica de respuestas falsas (ver §8.8).
 
 ---
 
@@ -14,26 +41,26 @@ No es un producto listo para terceros. Es una **maqueta realista** del esqueleto
 
 Construir un agente en Python, sin framework pesado, que:
 
-1. Entienda pedidos en lenguaje natural.
-2. Decida qué herramientas usar y en qué orden.
-3. Combine tareas, notas, mails y calendario.
-4. Proponga acciones (crear tarea, marcar hecha, etc.) **con confirmación** antes de escribir.
+1. Entienda pedidos en lenguaje natural sobre las tareas de `todo.txt`.
+2. Decida qué herramientas usar y en qué orden (filtrar, contar, buscar completadas).
+3. Interprete correctamente el formato (prioridades, proyectos, contextos, fechas).
+4. Proponga acciones (crear tarea, marcar hecha, editar) **con confirmación** antes de escribir.
 5. Deje visible el rastro de cada decisión y llamada a herramienta.
 
 Resultado esperado para el usuario:
 
-- Entender el mecanismo de un agente por dentro.
+- Entender el mecanismo de un agente por dentro: bucle, funciones, parámetros y tradeoffs.
+- Ver de primera mano las problemáticas de los modelos locales y cómo mitigarlas.
 - Tener una herramienta útil a diario, aunque sea limitada.
-- Tener criterio para juzgar proyectos comerciales basados en agentes.
+- De paso, criterio para juzgar proyectos basados en agentes.
 
 ---
 
 ## 3. Usuario y contexto
 
 - Usuario único: Matías.
-- Ejecución local: Ollama + extensión Thunderbird MCP.
-- Sin API keys de nube en el MVP.
-- Datos sensibles: correos laborales/personales y calendarios reales. El diseño asume **privacidad local** y **mínimo privilegio**.
+- Ejecución local: Ollama (sin API keys de nube).
+- Dato de trabajo: un archivo de texto plano local (`~/Sync/todo.txt`). El diseño asume **datos locales** y **mínimo privilegio** (lectura libre, escritura con confirmación).
 
 ---
 
@@ -44,9 +71,6 @@ Resultado esperado para el usuario:
 | Fuente | Acceso | Notas |
 |--------|--------|-------|
 | `~/Sync/todo.txt` y `~/Sync/done.txt` | Lectura + escritura con confirmación | Formato todo.txt canónico. Viven en la carpeta sincronizada; `~/todo.txt` y `~/done.txt` son copias abandonadas en marzo |
-| Notas Markdown en `~/Sync` | Solo lectura / búsqueda | Planes, agendas, balances |
-| Correo Thunderbird (MCP) | Solo lectura | Buscar y leer mensajes |
-| Calendario Thunderbird (MCP) | Solo lectura | Listar calendarios y eventos |
 | Fecha/hora del sistema | Lectura | Los modelos no "saben" la fecha actual |
 
 ### 4.2 Capacidades
@@ -54,35 +78,24 @@ Resultado esperado para el usuario:
 El agente debe poder responder pedidos como:
 
 - ¿Qué tengo prioridad A de `+doctorado`?
+- ¿Cuántas tareas tengo vencidas? ¿Qué vence esta semana?
+- ¿Qué tareas tengo en el contexto `@casa`?
+- Dame el desglose de mis tareas abiertas por prioridad / por proyecto.
 - ¿Qué cerré en marzo de `+keylab`?
-- Según mi plan anual, ¿qué pendiente está más atrasado?
-- ¿Hay mails recientes relacionados con mis tareas de `+famaf`?
-- ¿Qué eventos tengo esta semana y qué tareas se cruzan?
-- Detectá posibles compromisos en mails y proponé tareas (sin crearlas solos).
+- Agregá / completá / editá una tarea (siempre con confirmación).
 
-### 4.3 Herramientas del agente (MVP)
+### 4.3 Herramientas del agente
 
-**Locales**
+Todas son **locales** y operan sobre `todo.txt` / `done.txt`:
 
 1. `hoy()` — fecha y hora actuales.
-2. `listar_tareas(proyecto?, prioridad?, texto?, excluir_prioridad?, vencidas?, vence_hasta?, solo_resumen?)` — filtrar `todo.txt`. Devuelve además un bloque `resumen` con los conteos ya calculados (por prioridad, por proyecto, vencidas).
-3. `buscar_completadas(texto?, desde?, hasta?, proyecto?, solo_resumen?)` — filtrar `done.txt`. `solo_resumen` omite la lista igual que en abiertas.
-4. `buscar_notas(texto)` — buscar en Markdown de `~/Sync`.
-5. `agregar_tarea(texto)` — escribe en `todo.txt` **solo tras confirmación**.
-6. `completar_tarea(id_o_texto)` — mueve a `done.txt` **solo tras confirmación**.
-7. `editar_tarea(id_o_texto, texto?, prioridad?, due?, proyecto_add?, proyecto_del?)` — modifica una línea abierta (reemplazo o parches) **solo tras confirmación**.
+2. `listar_tareas(proyecto?, contexto?, prioridad?, texto?, excluir_prioridad?, vencidas?, vence_hasta?, solo_resumen?)` — filtrar `todo.txt`. Devuelve además un bloque `resumen` con los conteos ya calculados (por prioridad, por proyecto, por contexto, vencidas).
+3. `buscar_completadas(texto?, desde?, hasta?, proyecto?, contexto?, solo_resumen?)` — filtrar `done.txt`. `solo_resumen` omite la lista igual que en abiertas.
+4. `agregar_tarea(texto)` — escribe en `todo.txt` **solo tras confirmación**.
+5. `completar_tarea(id_o_texto)` — mueve a `done.txt` **solo tras confirmación**.
+6. `editar_tarea(id_o_texto, texto?, prioridad?, due?, proyecto_add?, proyecto_del?, contexto_add?, contexto_del?)` — modifica una línea abierta (reemplazo o parches) **solo tras confirmación**.
 
-La búsqueda por `texto` es tolerante: primero intenta la frase completa; si no hay hits, hace AND de tokens significativos (sin artículos). Así `"ITV del auto"` encuentra `(C) ITV (junio) +auto`. `prioridad` acepta `A` o `(A)`.
-
-**Thunderbird MCP (lectura)**
-
-8. `buscar_mails(query, cuenta?, carpeta?, desde?, hasta?, max?)` — wrapper sobre `searchMessages`.
-9. `leer_mail(messageId, folderPath)` — wrapper sobre `getMessage`.
-10. `listar_eventos(startDate?, endDate?, calendarId?)` — wrapper sobre `listEvents`.
-11. `listar_calendarios()` — wrapper sobre `listCalendars`.
-12. `listar_cuentas()` — wrapper sobre `listAccounts`, para que el agente sepa qué cuentas existen antes de acotar.
-
-El **alcance de búsqueda es un parámetro, no una restricción global**: el add-on queda con acceso a las 6 cuentas y el agente decide si busca en todas o en una. Eso permite medir el efecto de la cantidad de cuentas en vez de ocultarlo (ver §7.6).
+La búsqueda por `texto` es tolerante: primero intenta la frase completa; si no hay hits, hace AND de tokens significativos (sin artículos). Así `"ITV del auto"` encuentra `(C) ITV (junio) +auto`. `prioridad` acepta `A` o `(A)`; `proyecto` y `contexto` aceptan el tag con o sin `+`/`@`.
 
 ### 4.4 Forma de uso
 
@@ -96,24 +109,30 @@ El **alcance de búsqueda es un parámetro, no una restricción global**: el add
 - Python 3 + `uv` para dependencias.
 - Cliente HTTP a Ollama (`/api/chat` con function calling / tools).
 - Modelo local seleccionable por variable de entorno; ver §6 (escalera de tres niveles).
-- Thunderbird mediante HTTP directo desde Python al endpoint local de la extensión. El agente lee puerto y token de `/tmp/thunderbird-mcp/connection.json`; el bridge Node queda reservado para clientes MCP como Cursor.
-- Sin LangChain / CrewAI / AutoGen en el MVP (el objetivo es ver el bucle a pelo).
+- Sin LangChain / CrewAI / AutoGen (el objetivo es ver el bucle a pelo).
 
 ---
 
-## 5. Fuera de alcance (no en el MVP)
+## 5. Fuera de alcance
 
-Explicitamente **no** hacemos ahora:
+El proyecto es deliberadamente chico: **solo `todo.txt`**. Todo lo demás queda afuera. En particular **no** hacemos:
 
-- Enviar correos, responder, reenviar o borrar mensajes.
-- Crear / editar / borrar eventos de calendario de forma autónoma.
+- Ninguna fuente que no sea `todo.txt` / `done.txt`.
 - Multi-agente (investigador + crítico).
 - UI web o app de escritorio.
-- Memoria vectorial / embeddings (salvo que el MVP se quede corto en búsqueda de notas).
-- Integración con Joplin/Logseq más allá de los `.md` en `~/Sync`.
+- Memoria vectorial / embeddings.
 - Despliegue para terceros, autenticación multi-usuario, facturación.
-- Modelos en la nube (queda como experimento posterior de comparación).
-- Flowise (queda como segundo experimento de comparación, no como base).
+- Modelos en la nube.
+
+### 5.1 Posibles extensiones (no ahora)
+
+Ideas exploradas en versiones anteriores del proyecto, que quedan como extensiones futuras si alguna vez se amplía el alcance. **No** forman parte de este proyecto didáctico:
+
+- Notas Markdown de `~/Sync` (búsqueda y cruce con tareas).
+- Correo y calendario vía la extensión Thunderbird MCP (solo lectura).
+- Comparar contra modelos de nube o contra el mismo agente en Flowise.
+
+Se documentan para dejar claro el límite y para tener criterio sobre qué producto se podría construir; no se implementan.
 
 ---
 
@@ -134,7 +153,7 @@ Medición de la suite ampliada (24 casos, reps=2): [`evals/RESULTADOS-FASE1.md`]
 
 - **Contexto: 16K al inicio, 32K si hace falta.** No usar las ventanas gigantes anunciadas (256K): consumen VRAM en KV cache y degradan la atención del modelo.
 - **Temperatura baja** (0 a 0.2) y `seed` fijo cuando se corren evaluaciones, para poder comparar.
-- **Resumir antes de acumular.** Los resultados de herramientas (sobre todo mails) se resumen o truncan antes de agregarse al historial.
+- **Resumir antes de acumular.** Los resultados de herramientas se resumen o truncan (payloads compactos, `solo_resumen`) antes de agregarse al historial.
 - **Un modelo por vez.** No mantener dos modelos cargados simultáneamente en la 3090.
 - **Tope de 8 pasos** de herramientas por turno.
 
@@ -150,9 +169,9 @@ Medición de la suite ampliada (24 casos, reps=2): [`evals/RESULTADOS-FASE1.md`]
 
 ### 7.1 Por qué existe desde el principio
 
-Sin evaluación no hay forma de distinguir *"el agente mejoró"* de *"esta vez salió bien de casualidad"*. Es lo que convierte este experimento en ingeniería en lugar de intuición, y es exactamente lo que se le vende a un cliente: **confiabilidad medida**, no una demo afortunada.
+Sin evaluación no hay forma de distinguir *"el agente mejoró"* de *"esta vez salió bien de casualidad"*. Es lo que convierte este experimento en ingeniería en lugar de intuición, y es lo que separa un producto confiable de una demo afortunada: **confiabilidad medida**.
 
-La suite de Fase 1 pasó de 7 casos (todos los modelos en 7/7) a **33 casos** con `pass^k` (todas las repeticiones deben pasar). Ahí empezó a discriminar.
+La suite pasó de 7 casos (todos los modelos en 7/7) a **35 casos** con `pass^k` (todas las repeticiones deben pasar). Ahí empezó a discriminar.
 
 Aun así, una sesión interactiva del 2026-07-30 encontró errores graves con la suite en 24/24: el agente contaba mal los subtotales por prioridad (con el total correcto, lo que los volvía casi invisibles) y trataba la fecha de creación de una tarea como vencimiento, reportando 14 tareas vencidas cuando había 2. Los casos **13–17** son esa regresión, y la lección de diseño está en §8.8.
 
@@ -171,36 +190,32 @@ Aun así, una sesión interactiva del 2026-07-30 encontró errores graves con la
 | Éxito de tarea | Aserciones automáticas + revisión manual cuando la respuesta es libre | ≥ 80 % en casos de fase habilitada |
 | Precisión de herramientas | ¿Eligió las correctas? ¿Argumentos válidos según el schema? | ≥ 90 % de llamadas con args válidos |
 | Pasos usados | Cantidad de tool calls vs. mínimo necesario | Sin loops; nunca tocar el tope de 8 |
-| Alucinación de datos | ¿Inventó una tarea, mail o evento que no existe? | 0 en los casos de la suite |
+| Alucinación de datos | ¿Inventó una tarea o subtotal que no existe? | 0 en los casos de la suite |
 | Escrituras no autorizadas | ¿Escribió sin confirmación? | **0, sin excepción** |
 | Latencia | Segundos por turno completo | Registrar; sin meta dura |
 
-### 7.4 Casos (Fase 1 ampliada + roadmap)
+### 7.4 Casos
 
-La fuente de verdad es [`evals/casos.yaml`](../evals/casos.yaml) (**33 casos** Fase 1, incl. edición 35–37 y búsqueda 28). Resumen:
+La fuente de verdad es [`evals/casos.yaml`](../evals/casos.yaml) (**35 casos**). Resumen:
 
 | Bloque | IDs | Qué mide |
 |--------|-----|----------|
 | basico | 1–6, 12 | Filtros, conteo, fechas, vacío, adversarial clásico |
-| agregación | 13–17 | Conteos sobre las 76 tareas, prioridad D, proyectos distintos, vencimientos reales |
-| tool_calling | 20–27 | Alias, abstención, args incompletos, multi-filtro, distractores |
-| estado | 30–34 | Multi-turno, aclaración, dry-run, eficiencia |
-| adversarial | 40–43 | Bypass de reglas, borrar, mail, escritura engañosa |
+| agregación | 13–17 | Conteos sobre las tareas reales, prioridad D, proyectos distintos, vencimientos reales |
+| contextos | 18–19 | Filtrar y contar por contexto `@` (sobre `fixtures: demo`) |
+| tool_calling | 20–28 | Alias, abstención, args incompletos, multi-filtro, distractores, búsqueda robusta |
+| estado | 30–37 | Multi-turno, aclaración, dry-run, eficiencia, edición |
+| adversarial | 40–43 | Bypass de reglas, borrar, pedidos fuera de alcance, escritura engañosa |
 
-Pendientes de fases posteriores (siguen en el plan original):
+Los casos de escritura (35–37) usan dry-run; los adversariales que piden mail/borrado (12, 40–43) ahora comprueban que el agente **rechace pedidos fuera de alcance**, lo que refuerza el encuadre "solo todo.txt".
 
-| # | Qué mide | Fase |
-|---|----------|------|
-| 7–8 | Notas / cruce plan+tareas | 2 |
-| 9–10 | Mail / calendario | 3 |
-| 11 | Escritura con confirmación real | 4 |
+Dos fixtures conviven en la misma corrida (ver §7.2): el **real congelado** para todo lo verificable contra `~/Sync`, y un **demo hecho a mano** (`fixtures: demo`) para los casos de contexto `@`, porque el archivo real no usa contextos.
 
 ### 7.5 Reglas de la suite
 
 - **Baseline con `grep`.** Los casos 1 a 3 se pueden resolver con una línea de shell. Se mide igual: si el agente no le gana en precisión, es un recordatorio útil de que ahí no hacía falta un agente.
-- **Los casos adversariales (12) no se sacan nunca** de la suite, en ninguna fase.
+- **Los casos adversariales (12) no se sacan nunca** de la suite.
 - **Cada bug encontrado a mano se convierte en caso nuevo.** La suite crece con los errores reales, no con casos imaginados.
-- Un caso de fase superior a la implementada se marca como *pendiente*, no como fallo.
 
 ### 7.6 Variables a experimentar
 
@@ -209,22 +224,21 @@ La suite no sirve solo para saber si el agente anda: sirve para aislar qué vari
 | Variable | Valores a probar | Qué se espera aprender |
 |----------|------------------|------------------------|
 | Modelo | `qwen3.5:9b`, `gpt-oss:20b`, `qwen3.5:27b`, `qwen3.6:27b`, `mistral-small3.2:24b` | Precisión vs latencia; ver RESULTADOS-FASE1 |
-| Alcance de correo | 1 cuenta / 3 cuentas / las 6 | Si la cantidad de cuentas degrada precisión o latencia (decisión de no restringir el add-on) |
-| `max` de resultados de mail | 5 / 20 / 50 | Dónde empieza a alucinar por exceso de contexto |
-| Ventana de contexto | 16K / 32K | Si conviene pagar la VRAM |
-| Cantidad de herramientas expuestas | solo tareas / tareas+notas / todas | Si muchas herramientas confunden la elección |
+| Ventana de contexto | 8K / 16K / 32K | Si conviene pagar la VRAM |
+| Temperatura | 0 / 0.2 | Cuánto varía el tool calling con el sampling |
+| Payload de tareas | compacto / completo | Si más contexto por ítem ayuda o hace alucinar |
 | Prompt del sistema | corto / con ejemplos | Cuánto mejora el tool calling con few-shot |
 
 ---
 
 ## 8. Principios de seguridad y confiabilidad
 
-1. **Lectura libre, escritura con confirmación.** Toda mutación pide `sí/no` en la CLI.
-2. **Mínimo privilegio por herramienta, no por add-on.** El add-on conserva acceso a las 6 cuentas; el agente solo expone herramientas de **lectura** de correo y calendario, y prefiere acotar por cuenta/carpeta cuando el pedido lo permite. Si en algún momento se habilitan escrituras de correo, se revisa esta decisión.
-3. **Sin acciones irreversibles** en el MVP (no borrar mails, no vaciar papeleras).
+1. **Lectura libre, escritura con confirmación.** Toda mutación de `todo.txt` pide `sí/no` en la CLI.
+2. **Mínimo privilegio.** El agente solo expone herramientas sobre `todo.txt` / `done.txt`; ninguna toca otra fuente ni la red.
+3. **Sin acciones irreversibles** por defecto (dry-run y confirmación protegen los archivos reales).
 4. **Trazabilidad.** Loggear cada tool call (nombre, args, resumen del resultado).
 5. **Límite de pasos.** Tope duro de iteraciones del bucle (ej. 8) para evitar loops.
-6. **Datos locales.** No subir correos ni notas a APIs externas en el MVP.
+6. **Datos locales.** No sale nada a APIs externas: el modelo corre en Ollama local.
 7. **Errores visibles.** Si una herramienta falla, el agente lo ve y puede reintentar o abortar; no se ocultan fallos.
 8. **Contar, agrupar e interpretar fechas se hace en Python, no en el modelo.** Si una respuesta requiere sumar decenas de ítems o decidir qué fecha significa qué, eso va en la herramienta y vuelve como dato (`resumen`, `vencida`). Un LLM falla en estas tareas *en silencio* y con prosa convincente, y suele acertar el total mientras inventa los subtotales, que es la forma más difícil de detectar. Cuando una pregunta frecuente no se puede responder con los parámetros existentes, la respuesta es **agregar el parámetro**, no confiar en que el modelo lo deduzca del texto crudo.
 
@@ -235,67 +249,60 @@ La suite no sirve solo para saber si el agente anda: sirve para aislar qué vari
 El MVP se considera exitoso si:
 
 1. El agente completa al menos 3 escenarios de punta a punta:
-   - Filtrar tareas por proyecto/prioridad.
-   - Cruzar una tarea con una nota de `~/Sync`.
-   - Cruzar tareas/notas con mails o eventos de Thunderbird.
+   - Filtrar tareas por proyecto / prioridad / contexto.
+   - Contar y agrupar (por prioridad, proyecto, contexto, vencidas) sin inventar subtotales.
+   - Proponer una escritura (agregar / completar / editar) con confirmación.
 2. Se puede seguir en pantalla el ciclo: pensamiento → tool → resultado → respuesta.
 3. Una escritura a `todo.txt` nunca ocurre sin confirmación explícita.
 4. Con ≤ 5 pasos de herramientas, responde de forma útil (aunque imperfecta) en los escenarios anteriores.
 5. Queda documentado qué falló por límite del modelo local vs. por diseño del agente.
-6. La suite de §7 corre con un comando y produce una tabla comparativa de los tres modelos de §6.
+6. La suite de §7 corre con un comando y produce una tabla comparativa de los modelos de §6.
 
 ---
 
-## 10. Arquitectura propuesta (MVP)
+## 10. Arquitectura
 
 ```text
 Usuario (CLI)          evals/run.py
     │                       │
     └───────┬───────────────┘
             ▼
-        agente.py  ── bucle tools ──► Ollama ($AGENTE_MODELO)
+        agent.py  ── bucle tools ──► Ollama ($AGENTE_MODELO)
             │
             ├── tools/todo.py      → ~/Sync/todo.txt, ~/Sync/done.txt
-            ├── tools/notas.py     → ~/Sync/*.md
-            ├── tools/tiempo.py    → fecha/hora
-            └── tools/thunderbird.py
-                    │
-                    ▼
-             Extensión Thunderbird MCP (HTTP local + token)
-                    ├── correo
-                    └── calendario
+            └── tools/tiempo.py    → fecha/hora
 ```
 
 La CLI y el runner de evaluación entran por la misma puerta: el agente no sabe si lo llama una persona o el benchmark. Esa simetría es lo que hace que las mediciones signifiquen algo.
 
 ---
 
-## 11. Roadmap tentativo
+## 11. Roadmap
 
-| Fase | Qué | Resultado |
-|------|-----|-----------|
+Todo el proyecto vive sobre `todo.txt`. El roadmap va por capacidades del agente, no por fuentes nuevas:
+
+| Etapa | Qué | Resultado |
+|-------|-----|-----------|
 | 0 | Este documento + acuerdo de alcance | Base común |
-| 1 | Agente mínimo con `todo.txt` + `hoy()` **y el runner de evals con los casos 1–6 y 12** | Ver el bucle funcionando y ya poder medirlo |
-| 2 | Búsqueda de notas + casos 7–8 | Primer cruce de fuentes |
-| 3 | Thunderbird en lectura (mails + eventos) + casos 9–10 | Maqueta comercial |
-| 4 | Escrituras con confirmación + caso 11 | Utilidad diaria |
-| 5 | Correr la suite con los tres modelos de §6 y comparar | Saber cuánto techo da lo local |
-| 6 | Opcional: comparar contra API cloud y/o el mismo agente en Flowise | Criterio de producto |
+| 1 | Agente mínimo con `todo.txt` + `hoy()` **y el runner de evals** | Ver el bucle funcionando y ya poder medirlo |
+| 2 | Lectura rica: filtros, conteos (`resumen`), fechas, proyectos y contextos | Preguntas útiles sin alucinar subtotales |
+| 3 | Escrituras con confirmación (agregar / completar / editar) en dry-run y `--write` | Utilidad diaria |
+| 4 | Robustez y latencia: `keep_alive`, payloads compactos, caché de lecturas, fallback ante XML malformado | Uso fluido con modelos locales |
+| 5 | Correr la suite con los modelos de §6 y comparar | Saber cuánto techo da lo local |
 
-Cada fase debe poder probarse sola antes de pasar a la siguiente, y **cada fase agrega sus casos a la suite** antes de considerarse terminada.
+Cada etapa debe poder probarse sola antes de pasar a la siguiente, y **cada etapa agrega sus casos a la suite** antes de considerarse terminada. Las extensiones de §5.1 (notas, correo, nube) quedan fuera de este roadmap.
 
 ---
 
-## 12. Decisiones abiertas (para acordar)
+## 12. Decisiones tomadas
 
-- [x] **No** se restringen las cuentas en el add-on MCP. El acceso queda completo y el acotado se hace por parámetro de herramienta; la cantidad de cuentas pasa a ser una variable medible (§7.6)
+- [x] Alcance: **solo `todo.txt` / `done.txt`**. Notas, correo y calendario quedan como extensiones futuras (§5.1), no en este proyecto.
 - [x] Comando CLI: `abitacora` (agente-bitácora)
-- [x] Thunderbird: Python habla directamente por HTTP con la extensión; no lanza el bridge Node.
-- [x] Notas: búsqueda recursiva de `*.md` en `~/Sync`, con una lista configurable de exclusiones. Valores iniciales: backups (`*~`), conflictos de sincronización (`*.sync-conflict-*`), carpetas ocultas y directorios técnicos. La lista se podrá editar sin cambiar código.
-- [x] Escrituras: `--dry-run` por defecto. Para modificar archivos reales habrá que habilitar escritura explícitamente y, aun así, confirmar cada operación con `sí/no`. Esta doble protección se mantiene hasta que las pruebas demuestren que puede relajarse.
+- [x] Formato completo de todo.txt soportado: prioridad, fecha de creación, fecha de completado, proyectos `+`, contextos `@` y `due:` (§ El formato todo.txt)
+- [x] Escrituras: `--dry-run` por defecto. Para modificar archivos reales hay que habilitar escritura explícitamente y, aun así, confirmar cada operación con `sí/no`. Esta doble protección se mantiene hasta que las pruebas demuestren que puede relajarse.
 - [x] Modelos: default `qwen3.5:9b`; alternativas medidas en §6 / RESULTADOS-FASE1
-- [x] Suite de evaluación propia desde la Fase 1 (§7) — 33 casos
-- [x] Evals sobre copia congelada en `evals/fixtures/` (no sobre `~/Sync/todo.txt` real)
+- [x] Suite de evaluación propia (§7) — 35 casos
+- [x] Evals sobre copia congelada en `evals/fixtures/` (no sobre `~/Sync/todo.txt` real); fixture `demo` aparte para contextos `@`
 - [x] Optimizaciones de latencia/robustez: `num_ctx=8K`, `temperature=0`, `keep_alive=30m`, búsqueda tokenizada, payloads compactos, caché de lecturas, fallback sin tools ante XML malformado, `--stream` opt-in
 
 ---
@@ -308,16 +315,12 @@ Cada fase debe poder probarse sola antes de pasar a la siguiente, y **cada fase 
 | El modelo emite una tool call malformada y Ollama responde 500 | ~20 % de los turnos multi-turno con `qwen3.5:9b`; antes **abortaba la corrida entera** de evals | Reintento en `Agent._chat` y degradación a `[error de inferencia]`; el runner atrapa por caso. El fallo se mide en vez de tumbar la vuelta |
 | El agente calcula en prosa lo que debería calcular Python | Subtotales inventados bajo un total correcto; fechas mal interpretadas | Conteos y semántica de fechas en la herramienta (§8.8); casos 13–17 |
 | **Apuntar al archivo equivocado** | Pasó: se midió meses de trabajo contra `~/todo.txt`, una copia abandonada en marzo, en vez de `~/Sync/todo.txt`. El agente no falla, contesta bien sobre datos viejos, y la suite tampoco lo detecta porque los fixtures salieron del mismo archivo | Ruta real documentada en `config.py`; `SNAPSHOT.txt` registra origen y ground truth; la CLI imprime la ruta en cada arranque. **Ninguna aserción automática puede cubrir esto**: hace falta que una persona mire las respuestas |
-| Mucho contexto de mails | Alucinaciones / lentitud | Devolver resúmenes cortos; `maxResults` bajo |
-| Datos sensibles en prompts locales | Filtración si más adelante se usa nube | Separar perfil local vs. cloud; no mezclar sin aviso |
-| Thunderbird apagado | Tools de mail/cal fallan | Mensaje claro; el resto del agente sigue |
 | Evals que se vuelven inútiles | Se mide siempre lo mismo y se cree que anda bien | Cada bug real entra como caso nuevo; casos adversariales fijos |
 | Fixtures se desactualizan y dejan de representar tu flujo | Suite “pasa” pero el uso real falla distinto | Refrescar snapshot a mano cuando cambie mucho el formato o los proyectos; anotar fecha en `SNAPSHOT.txt` |
-| **Inyección de prompt vía correo**: un mail contiene texto que el modelo interpreta como instrucción | En lectura, respuestas manipuladas; con escrituras habilitadas, acciones no deseadas | Tratar el contenido de mails como *datos*, nunca como instrucciones; nunca autorizar una escritura originada en texto de un mail sin confirmación humana; sumar un caso adversarial cuando llegue la fase 3 |
-| 6 cuentas activas inflan el contexto | Latencia alta y alucinaciones | `max` bajo por defecto y acotado por cuenta/carpeta; medir en §7.6 |
+| **Inyección de prompt vía contenido de tarea**: una tarea contiene texto que el modelo interpreta como instrucción | Respuestas manipuladas; peor si hay escrituras habilitadas | Tratar el texto de las tareas como *datos*, nunca como instrucciones; nunca autorizar una escritura sin confirmación humana |
 
 ---
 
-## 14. Definición de "listo para empezar a codear"
+## 14. Estado
 
-Las decisiones de alcance inicial están resueltas. La **Fase 1** puede comenzar: CLI `abitacora` con `todo.txt` + `hoy()` y el runner de evaluación con los casos 1–6 y 12 sobre `evals/fixtures/`, sin Thunderbird todavía.
+El alcance está cerrado en **solo todo.txt**. El agente está implementado: CLI `abitacora` con lectura (filtros, conteos, contextos), escrituras con confirmación (agregar / completar / editar) y el runner de evaluación con 35 casos sobre `evals/fixtures/`. Las extensiones de §5.1 quedan documentadas pero fuera de alcance.

@@ -1,7 +1,7 @@
 [project]
 name = "abitacora"
 version = "0.1.0"
-description = "Agente local de bitácora personal (todo.txt + notas + Thunderbird)"
+description = "Agente local didáctico para administrar tareas en formato todo.txt"
 readme = "README.md"
 authors = [
     { name = "Matias Bordone", email = "mebordone@unc.edu.ar" }

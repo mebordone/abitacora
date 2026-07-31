@@ -24,7 +24,7 @@ from abitacora.config import Settings, use_fixtures
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="abitacora",
-        description="Agente local de bitácora (todo.txt; notas/Thunderbird en fases posteriores).",
+        description="Agente local didáctico para administrar tareas en formato todo.txt.",
     )
     parser.add_argument(
         "pregunta",
