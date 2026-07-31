@@ -5,9 +5,10 @@ Agente local **didáctico** para administrar tareas en formato [todo.txt](http:/
 Soporta el formato completo de todo.txt: prioridad `(A)`, fecha de creación, fecha de completado, proyectos `+`, contextos `@` y `due:`.
 
 - Alcance: [`docs/DEFINICION-Y-ALCANCE.md`](docs/DEFINICION-Y-ALCANCE.md)
+- Recorrido guiado: [`docs/APRENDER.md`](docs/APRENDER.md)
 - Cómo funciona el bucle: [`docs/COMO-FUNCIONA.md`](docs/COMO-FUNCIONA.md)
 - Roadmap didáctico: [`docs/ROADMAP-DIDACTICO.md`](docs/ROADMAP-DIDACTICO.md)
-- Resultados de evaluación: [`evals/RESULTADOS-FASE1.md`](evals/RESULTADOS-FASE1.md)
+- Resultados de evaluación: [`evals/RESULTADOS-FASE1.md`](evals/RESULTADOS-FASE1.md) · modelos ≤9B: [`evals/RESULTADOS-MODELOS-PEQUEÑOS.md`](evals/RESULTADOS-MODELOS-PEQUEÑOS.md)
 
 ## Quickstart (menos de 10 minutos)
 
@@ -64,6 +65,10 @@ Tenés 2 tareas en @casa: ...
 Las dos tareas del demo con `@casa` son *Revisar backups del NAS…* y *Regar las plantas…* (el conteo `total: 2` viene de la herramienta; la prosa del modelo puede variar).
 
 `--demo` usa `evals/fixtures/demo_todo.txt` (sintético, con contextos `@`). **No** usa tus archivos de `~/Sync` ni el snapshot personal del benchmark.
+
+Después del quickstart, seguí [`docs/APRENDER.md`](docs/APRENDER.md): ocho
+módulos prácticos desde chat vs. agente hasta schemas, observaciones,
+escrituras, evals y comparación de modelos.
 
 ## Variables de entorno
 

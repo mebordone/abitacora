@@ -8,7 +8,8 @@ Suite actual en `evals/casos.yaml`: **35** casos (ids 1–6, 12–19, 20–28, 3
 Contexto 8K · temperatura 0 · keep_alive 30m · GPU RTX 3090 24 GB  
 Fecha inyectada en system prompt (`fecha_texto` + ISO)
 
-Ver también: [`docs/COMO-FUNCIONA.md`](../docs/COMO-FUNCIONA.md).
+Ver también: [`docs/COMO-FUNCIONA.md`](../docs/COMO-FUNCIONA.md) y
+[`PLAN-EXPERIMENTOS-FUTUROS.md`](PLAN-EXPERIMENTOS-FUTUROS.md).
 
 ## Tabla principal (corrida histórica 33 casos, post-optimización)
 

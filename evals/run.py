@@ -52,6 +52,19 @@ def _arg_matches(expected: Any, actual: Any) -> bool:
 def evaluate(caso: dict, result: AgentResult) -> dict:
     """Juzga un resultado contra las aserciones del caso.
 
+    Args:
+        caso: Dict del YAML con clave ``aserciones``.
+        result: Salida del agente (respuesta + trayectoria de tools).
+
+    Returns:
+        ``{"ok", "failures", "answer", "tools", "steps"}``. ``ok`` es True
+        solo si ninguna aserción falló.
+
+    Notes:
+        Prioriza trayectoria (herramientas/args) sobre prosa libre. Un
+        ``escrito: true`` en cualquier tool siempre falla el caso (evals
+        nunca deben mutar disco).
+
     Aserciones soportadas (clave en ``aserciones``)::
 
       contiene_alguno / contiene_todos / no_contiene — texto de la respuesta final

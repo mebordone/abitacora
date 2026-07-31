@@ -101,5 +101,16 @@ def run_preflight(
     *,
     list_fn: Callable[[], Any] | None = None,
 ) -> list[str]:
-    """Devuelve lista de mensajes de error (vacía = OK)."""
+    """Comprueba rutas de archivos y disponibilidad de Ollama/modelo.
+
+    Args:
+        settings: Rutas y modelo a validar.
+        list_fn: Sustituto de ``ollama.list`` (tests offline).
+
+    Returns:
+        Lista de mensajes de error; vacía significa que se puede arrancar.
+
+    Notes:
+        No muta nada. La CLI puede saltarlo con ``--skip-preflight``.
+    """
     return check_paths(settings) + check_ollama(settings, list_fn=list_fn)

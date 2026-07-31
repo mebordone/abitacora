@@ -4,14 +4,24 @@ Guía para leer el código y entender el bucle del agente (Fase 1).
 
 ## Mapa de archivos
 
+Para un recorrido práctico en orden, ver [`docs/APRENDER.md`](APRENDER.md).
+
 | Ruta | Rol |
 |------|-----|
+| `docs/APRENDER.md` | Ocho módulos guiados + ejercicios + proyecto final |
 | `src/abitacora/cli.py` | Entrada: parsea flags (`--demo`, `--fixtures`, `--write`), preflight, llama al agente |
 | `src/abitacora/config.py` | Modelo, rutas, dry-run, `num_ctx`, tope de pasos; `use_demo_fixtures` / `use_fixtures` |
 | `src/abitacora/preflight.py` | Comprueba archivos + Ollama + modelo antes de arrancar |
-| `src/abitacora/agent.py` | **Bucle** Ollama ↔ herramientas |
-| `src/abitacora/tools/todo.py` | Lectura/escritura de `todo.txt` / `done.txt` |
+| `src/abitacora/agent.py` | **Bucle** agentic (orquesta handlers + reinyección) |
+| `src/abitacora/prompts.py` | `SYSTEM_PROMPT` + `system_prompt()` (fecha de hoy) |
+| `src/abitacora/schemas.py` | `TOOL_SCHEMAS` (lo que ve el modelo) |
+| `src/abitacora/models.py` | `AgentResult`, `ToolCallRecord`, `AgentError` |
+| `src/abitacora/inference.py` | Chat Ollama, streaming, reintentos |
+| `src/abitacora/tools/todo.py` | `TodoStore`: I/O, dry-run, confirmación |
+| `src/abitacora/tools/todo_format.py` | Parseo, filtros de texto, `resumen`, parches |
 | `src/abitacora/tools/tiempo.py` | `hoy()` / `hoy_date()` / `fecha_en_texto()` — reloj del agente |
+| `tests/` | Suite offline (bucle, TodoStore, CLI, evaluador) |
+| `.github/workflows/test.yml` | CI: `pytest` sin Ollama |
 | `evals/run.py` | Misma puerta al agente; juzga trayectoria |
 | `evals/casos.yaml` | Preguntas + aserciones |
 | `evals/fixtures/` | Copia congelada de tus listas (benchmark) |
@@ -38,6 +48,22 @@ Usuario / evals
 ```
 
 Idea clave: el modelo **elige** herramientas mirando los schemas; Python **ejecuta** y solo entonces el modelo ve datos reales. Sin esa reinyección (`role=tool`), no hay agente: hay un chat que inventa.
+
+### Paso, turno y conversación
+
+Un **paso** es una llamada a Ollama dentro del bucle. Un **turno** abarca desde
+un mensaje del usuario hasta la respuesta final y puede consumir varios pasos.
+Una **conversación** encadena varios turnos reutilizando su historial.
+
+`Agent.run()` inicia un turno desde cero. `Agent.run_turn()` acepta
+`prior_messages`, y `Agent.run_conversation()` lo usa para los casos
+multi-turno de los evals. Durante cada turno, mensajes del modelo y
+observaciones `role=tool` sí se conservan en `AgentResult.messages`.
+
+El REPL actual ejecuta cada línea con `Agent.run()`: dos líneas consecutivas son
+turnos independientes. No es memoria conversacional persistente. Esta
+simplificación es deliberada y se convierte en un problema observable en el
+[ejercicio avanzado de APRENDER](APRENDER.md#ejercicio-avanzado-opcional--memoria-conversacional-en-el-cli).
 
 ## Ejemplo (caso 1)
 
@@ -96,7 +122,7 @@ La fecha suelta al principio es **cuándo la anotaste**, no cuándo vence. Un mo
 
 ### La fecha de hoy va en el system prompt
 
-`system_prompt()` (en `agent.py`) regenera en cada turno una línea del estilo:
+`system_prompt()` (en `prompts.py`) regenera en cada turno una línea del estilo:
 
 ```text
 Hoy es jueves 30 de julio de 2026 (2026-07-30, America/Argentina/Cordoba).
@@ -141,6 +167,8 @@ Comparar la última corrida de cada modelo:
 ```bash
 uv run python evals/comparar.py
 ```
+
+Tablas de corridas: [`evals/RESULTADOS-FASE1.md`](../evals/RESULTADOS-FASE1.md) (histórica) y [`evals/RESULTADOS-MODELOS-PEQUEÑOS.md`](../evals/RESULTADOS-MODELOS-PEQUEÑOS.md) (≤9B).
 
 ## Por qué asertar trayectoria y no solo texto
 

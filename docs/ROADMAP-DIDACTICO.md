@@ -198,12 +198,55 @@ terminar implementando una herramienta pequeña con test y caso de evaluación.
 
 ---
 
-## Etapa 3 — Tests deterministas del núcleo del agente
+## Etapa 3 — Tests, modularización y contratos del núcleo
 
 **Objetivo:** poder estudiar y modificar el bucle sin descargar un modelo ni
-depender de respuestas probabilísticas.
+depender de respuestas probabilísticas, y reducir la carga cognitiva de los
+archivos centrales sin ocultar el flujo agentic.
+
+### Decisiones de diseño
+
+La modularización se hace **después** de agregar tests de caracterización. Mover
+el bucle, los schemas o la inferencia antes de probarlos aumentaría el riesgo de
+cambiar comportamiento sin detectarlo.
+
+La separación será moderada:
+
+```text
+src/abitacora/
+├── agent.py              # orquestación y bucle agentic
+├── prompts.py            # SYSTEM_PROMPT + system_prompt()
+├── schemas.py            # TOOL_SCHEMAS
+├── models.py             # AgentResult + ToolCallRecord
+├── inference.py          # Ollama, retry, streaming y fallback
+└── tools/
+    ├── todo.py           # TodoStore y operaciones de archivo
+    ├── todo_format.py    # regex, parsing, normalización y resumen
+    └── tiempo.py
+```
+
+No se agregan capas genéricas, contenedores de dependencias ni frameworks. El
+registro `nombre de tool → handler Python` sigue siendo explícito y visible. El
+objetivo es que cada archivo tenga una responsabilidad clara, no producir
+muchos archivos pequeños.
+
+Política de docstrings:
+
+- documentar API pública y funciones privadas con invariantes importantes;
+- usar formato consistente: resumen, `Args`, `Returns`, `Raises` y
+  `Safety`/`Notes` cuando corresponda;
+- explicar **contratos y decisiones**, no repetir línea por línea el código;
+- priorizar `_loop`, `_chat`/inferencia, `run_turn`, `listar_tareas`,
+  `_find_open`, `_gate_escritura`, `run_preflight` y `evaluate`;
+- helpers evidentes y regex simples no necesitan docstrings extensos.
+
+Después de mover código se actualizan `COMO-FUNCIONA.md` y `APRENDER.md`. Las
+guías deben enlazar nombres de módulos, clases y funciones; evitar depender de
+rangos de línea que cambian con cada refactor.
 
 ### Trabajo
+
+#### 3.1 Tests de caracterización antes del refactor
 
 - Inyectar el cliente de chat en `Agent` mediante una interfaz mínima o fake.
 - Agregar tests del bucle:
@@ -229,6 +272,42 @@ depender de respuestas probabilísticas.
   - bloqueo `--write --fixtures`;
   - códigos de salida ante configuración inválida.
 - Testear el evaluador para evitar regresiones en sus marcadores y aserciones.
+
+#### 3.2 Modularización preservando comportamiento
+
+- Extraer prompt dinámico a `prompts.py`.
+- Extraer schemas a `schemas.py`, manteniendo el formato OpenAI/Ollama visible.
+- Extraer dataclasses de resultados y trazas a `models.py`.
+- Encapsular llamadas Ollama, streaming, reintentos y fallback en
+  `inference.py`; `Agent` conserva la decisión de cuándo llamar tools y cuándo
+  terminar.
+- Mover parsing puro de todo.txt a `tools/todo_format.py`:
+  - regex;
+  - normalización;
+  - parseo de abiertas/completadas;
+  - filtrado textual;
+  - agregación de `resumen`.
+- Mantener en `tools/todo.py`:
+  - `TodoStore`;
+  - lectura y escritura;
+  - dry-run y confirmación;
+  - búsqueda de una tarea;
+  - operaciones agregar/completar/editar.
+- Verificar después de cada extracción que los tests de caracterización siguen
+  verdes; no mezclar cambios de comportamiento con movimientos.
+
+#### 3.3 Docstrings y material docente
+
+- Aplicar la política de docstrings a las interfaces y puntos críticos.
+- Agregar docstrings de módulo que expliquen responsabilidad y dependencias.
+- Documentar explícitamente:
+  - qué ve el modelo y qué queda en Python;
+  - forma de mensajes y observaciones;
+  - política de errores/fallback;
+  - idempotencia y caché;
+  - garantías de escritura y no-atomicidad actual.
+- Actualizar el mapa de archivos y diagramas de `COMO-FUNCIONA.md`.
+- Actualizar lecturas y ejercicios de `APRENDER.md` a los módulos nuevos.
 - Agregar CI mínima para ejecutar tests en cada push.
 
 ### Criterio de finalización
@@ -236,6 +315,13 @@ depender de respuestas probabilísticas.
 - El bucle completo puede probarse offline con respuestas simuladas.
 - Un cambio en schema, handler, caché, fallback o seguridad rompe un test si
   deja el sistema inconsistente.
+- `agent.py` contiene principalmente orquestación: no contiene el prompt
+  completo, schemas, dataclasses ni detalles del cliente Ollama.
+- `todo.py` contiene persistencia y operaciones; el parsing puro vive en
+  `todo_format.py`.
+- El registro schema/handler sigue siendo fácil de encontrar y explicar.
+- Las funciones críticas tienen contratos, efectos y garantías documentados.
+- `APRENDER.md` y `COMO-FUNCIONA.md` reflejan la estructura real.
 - CI ejecuta la suite determinista sin Ollama.
 
 ---
@@ -284,12 +370,29 @@ comparables, y cada reporte permite reconstruir las condiciones del experimento.
 
 **Objetivo:** enseñar problemas posteriores sin aumentar el alcance del dominio.
 
+### Módulo concreto: historial y memoria conversacional
+
+El producto inicial conserva el diseño actual: el REPL ejecuta cada línea con
+`Agent.run()` como un turno independiente. El núcleo sí ofrece
+`run_turn(..., prior_messages=...)` y `run_conversation(...)` porque los evals
+necesitan casos multi-turno.
+
+[`APRENDER.md`](APRENDER.md#ejercicio-avanzado-opcional--memoria-conversacional-en-el-cli)
+propone dos niveles **solo en la rama de práctica**:
+
+- **Avanzado A:** observar la pérdida de contexto, conservar
+  `AgentResult.messages`, continuar con `run_turn()`, agregar `/reset` y probar
+  continuidad/reset sin Ollama;
+- **Avanzado B:** elegir un límite de la versión mínima y construir una prueba:
+  crecimiento/recorte de contexto, fecha del system prompt, observaciones
+  obsoletas, referencias ambiguas, caché, streaming o seguridad de escritura.
+
+El resultado docente no es incorporar persistencia al producto, sino distinguir
+**historial conversacional** de **estado confiable** y hacer visibles los
+contratos que una memoria real necesitaría.
+
 ### Posibles módulos
 
-- Memoria conversacional real en la CLI:
-  - hoy el REPL ejecuta cada línea como turno independiente;
-  - comparar deliberadamente modo sin memoria vs. conversación.
-- Actualización del system prompt en sesiones que cruzan de fecha.
 - Escrituras atómicas y file locking para carpetas sincronizadas.
 - Logging estructurado y correlación por turno/sesión.
 - Validación estricta de argumentos (`enum`, `additionalProperties`, formato fecha).
@@ -308,7 +411,7 @@ discusión de tradeoffs; no solo agregar infraestructura.
 1. Coherencia y seguridad.
 2. Quickstart y datos demo.
 3. Ruta guiada y ejercicios.
-4. Tests offline del bucle.
+4. Tests offline, modularización y contratos del núcleo.
 5. Evals reproducibles.
 6. Módulos avanzados opcionales.
 

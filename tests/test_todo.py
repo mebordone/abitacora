@@ -183,3 +183,117 @@ def test_texto_ambiguo_pide_precision(tmp_path: Path):
     assert result["total_coincidencias"] == 2
     assert len(result["coincidencias"]) == 2
 
+
+def _store_con_due(tmp_path: Path) -> TodoStore:
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text(
+        "(A) vencida due:2020-01-01 +demo\n"
+        "(B) cercana due:2099-01-15 +demo\n"
+        "(C) sin due +demo\n",
+        encoding="utf-8",
+    )
+    done.write_text("", encoding="utf-8")
+    return TodoStore(todo_path=todo, done_path=done)
+
+
+def test_listar_vencidas(tmp_path: Path):
+    store = _store_con_due(tmp_path)
+    result = store.listar_tareas(vencidas=True)
+    assert result["total"] == 1
+    assert "vencida" in result["tareas"][0]["texto"]
+
+
+def test_listar_vence_hasta(tmp_path: Path):
+    store = _store_con_due(tmp_path)
+    result = store.listar_tareas(vence_hasta="2020-12-31")
+    assert result["total"] == 1
+    assert "due:2020-01-01" in result["tareas"][0]["texto"]
+
+
+def test_solo_resumen_omite_tareas(tmp_path: Path):
+    store = _store_con_due(tmp_path)
+    result = store.listar_tareas(solo_resumen=True)
+    assert result["total"] == 3
+    assert "tareas" not in result
+    assert "resumen" in result
+
+
+def test_completar_dry_run(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("(A) terminar esto +demo\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(todo_path=todo, done_path=done, dry_run=True, allow_write=False)
+    result = store.completar_tarea("terminar")
+    assert result["escrito"] is False
+    assert result.get("dry_run") is True
+    assert todo.read_text(encoding="utf-8") == "(A) terminar esto +demo\n"
+    assert done.read_text(encoding="utf-8") == ""
+
+
+def test_editar_dry_run(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("(A) mudanza @casa +hogar\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(todo_path=todo, done_path=done, dry_run=True, allow_write=False)
+    result = store.editar_tarea("mudanza", prioridad="B")
+    assert result["escrito"] is False
+    assert "(B)" in result["despues"]
+    assert todo.read_text(encoding="utf-8") == "(A) mudanza @casa +hogar\n"
+
+
+def test_confirm_rechazada_no_escribe(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("(A) existente +test\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(
+        todo_path=todo,
+        done_path=done,
+        dry_run=False,
+        allow_write=True,
+        confirm=lambda _p: False,
+    )
+    result = store.agregar_tarea("(B) rechazada +test")
+    assert result["escrito"] is False
+    assert result.get("ok") is False
+    assert "cancelado" in result.get("mensaje", "").lower()
+    assert "(B)" not in todo.read_text(encoding="utf-8")
+
+
+def test_completar_escritura_real(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("(A) cerrar ticket +demo\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(
+        todo_path=todo,
+        done_path=done,
+        dry_run=False,
+        allow_write=True,
+        confirm=lambda _p: True,
+    )
+    result = store.completar_tarea("cerrar ticket")
+    assert result["escrito"] is True
+    assert "cerrar ticket" not in todo.read_text(encoding="utf-8")
+    assert "cerrar ticket" in done.read_text(encoding="utf-8")
+
+
+def test_editar_escritura_real(tmp_path: Path):
+    todo = tmp_path / "todo.txt"
+    done = tmp_path / "done.txt"
+    todo.write_text("(A) mudanza @casa +hogar\n", encoding="utf-8")
+    done.write_text("", encoding="utf-8")
+    store = TodoStore(
+        todo_path=todo,
+        done_path=done,
+        dry_run=False,
+        allow_write=True,
+        confirm=lambda _p: True,
+    )
+    result = store.editar_tarea("mudanza", prioridad="B")
+    assert result["escrito"] is True
+    assert "(B) mudanza" in todo.read_text(encoding="utf-8")
+
