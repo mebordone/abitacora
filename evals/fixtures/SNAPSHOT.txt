@@ -1,0 +1,29 @@
+fecha_snapshot: 2026-07-30T16:58:00-03:00
+origen:
+  - ~/Sync/todo.txt
+  - ~/Sync/done.txt
+lineas:
+  todo.txt: 53
+  done.txt: 162
+uso: Solo para evals/benchmark. El agente en uso diario lee los archivos reales de ~/Sync/.
+refresco: Actualizar a mano cuando cambie mucho el formato, los proyectos (+tags) o quieras rebasar las aserciones.
+
+nota: El snapshot anterior (2026-07-30T13:08) se tomó por error de ~/todo.txt y ~/done.txt,
+que son copias abandonadas en marzo de 2026 (75 y 75 lineas). Todo el ground truth de
+evals/casos.yaml se recalculó contra estos archivos.
+
+ground_truth (verificado 2026-07-30, hoy=2026-07-30):
+  todo.txt:
+    total: 53
+    por_prioridad: A=2 B=10 C=12 D=3 sin_prioridad=26
+    proyectos_distintos: 18
+    con_vencimiento: 3 (2026-05-20, 2026-05-23, 2026-05-18)
+    vencidas: 3  (las tres ya pasaron; estable a futuro)
+    contextos @: 0
+    claves k:v distintas de due:: 0
+    +famaf: 3   +doctorado: 6   +cybercirujas: 3   +auto: 3   +guitarra: 2   +keylab: 0
+  done.txt:
+    total: 162
+    rango: 2026-03-04 .. 2026-06-29 (nada en julio)
+    ojo: los +tags vienen con mayusculas inconsistentes (+Keylab/+keylab, +Salud/+salud,
+         +FaMAF/+famaf). TodoStore normaliza a minusculas al parsear y al filtrar.

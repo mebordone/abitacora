@@ -1,0 +1,53 @@
+(A) contestar alumno tesis de slms +famaf
+(A) Continuar estudio de rrnn hasta llegar a transformers +doctorado due:2026-05-20
+(B) Continuar con libro rnn Sebastian Rashka +doctorado
+(B) Recrear esp32-llm y llama2.c en espanol +doctorado
+(C) Explorar tesis / colaboracion con localscore +viaLibre
+(C) Leer capitulo chapa +viaLibre
+(C) Pensar cuando y como compartir plan doctoral +viaLibre
+(C) Articulaciones FaMAF Via Libre +viaLibre
+(C) Revisar Qant programar pasamanos a provincia +viaLibre
+(C) Mandar mate a Helen +viaLibre
+(B) Manual con ediciones de la terraza +cybercirujas
+(B) revisar las 2 compus del centro vecinal +cybercirujas
+(B) revisar la compu de villaruel +cybercirujas
+(C) Libro de experiencias libres de Cordoba +flisol
+(B) Explicar papers +profeTube
+(B) Mostrar experimentos y resultados del doctorado +profeTube
+(B) Produccion liviana sin presion +profeTube
+(D) tocar y cantar por disfrute +guitarra
+(D) Guitarreada en casa si pinta +guitarra
+(B) Objetivo anual: 1-2 maratones 1-2 trails +salud
+(B) Organizar 2-3 encuentros en el ano (locro comidas) +familia
+(C) Acomodar gastos de la casa +finanzas
+(C) Chapa y pintura +auto
+(C) ITV (junio) +auto
+(D) Cambio de auto / mini motorhome idea futura +auto
+(C) Gestor de contrasenas +mantenimiento
+(C) Instalacion electrica +santaRosa
+2026-03-08 preguntar a lau sobre practicas en italia +doctorado
+2026-03-09 app para estudio con llm (rag resumen, etc) +ideas
+2026-03-09 app para registrar reunones, ahcer resumenes y gestionar documentacion +ideas
+2026-03-09 sistema de trakeo de finanzas publicas para detectar corrupion +ideas
+2026-03-09 pedir acceo admin a lsitas a dioini +librebase
+2026-03-09 resolver url de librebase en red de unc con dioni +librebase
+comprar respaldar de cama 2 +casa
+2026-03-09 poner estante pieza mati +casa
+2026-03-31 pagina prestamo de libros +ideas
+2026-03-31 biblioteca digital de literatura libre +ideas
+2026-03-31 extension thunderbird todo.txt +ideas
+2026-03-31 nodo de wiki chat y archivos +ideas
+2026-03-31 fuente de poder para nodo autonomo +ideas
+2026-03-31 autohost media player +ideas
+2026-03-31 autohost educativo nomad +ideas
+2026-03-31 esp32 tiny stories +ideas
+estar atento a concurso de asistente (junio) +famaf
+2026-03-31 organizar grupo de estudio pln +famaf
+2026-03-31 cambiar enchufe e interruptores garage +casa due:2026-05-23
+2026-05-04 hacer factura casa imaginada +flisol
+2026-05-04 hacer una publicacion en mi blog sobre mi charla +profeTube
+2026-05-04 pedir docker compose ollama agente de programaicion +ernes due:2026-05-18
+2026-05-06 sacar pasaje de cordoba a buenos aires para el 14/10 a la noche y bs cba 18/10 +jpb
+2026-05-17 leer papers referenciados en mi paper +doctorado
+2026-05-17 contactar creador de localscore para pasarle el abstract de mi paper, proponer api y actualizar llama.cpp +doctorado
+2026-05-17 editar y subir videos de juan +flisol

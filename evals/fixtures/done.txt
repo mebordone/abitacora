@@ -1,0 +1,162 @@
+x 2026-06-29 (B) Regalo de cumple de la lu +negri
+x 2026-06-29 (B) Dermatologo dentista analitica (trimestre) +salud
+x 2026-06-29 (B) planificar actividades del ano jpb un par de maratones un par de trails +salud
+x 2026-06-29 (B) Conectar mas con mama papa hermanas y sobrina +familia
+x 2026-06-29 (B) Revisar ruido auto (cano de escape) +auto due:2026-05-20
+x 2026-06-29 (C) Celulares +mantenimiento
+x 2026-06-29 2026-03-31 prueba +ideas
+x 2026-06-29 2026-04-28 ir al banco y resolver, tarjeta, acceso a la app +finanzas
+x 2026-06-29 2026-05-04 corregir videos lab 1 +redes due:2026-05-18
+x 2026-06-29 2026-05-17 corregir lab 2 +redes due:2026-05-23
+x 2026-06-29 2026-05-17 sistematizar encuesta +flisol
+x 2026-06-29 2026-05-17 cc 25 años +librebase
+x 2026-06-29 2026-05-28 pedir analisis +salud
+x 2026-05-28 2026-05-04 cambiar luz baja +auto due:2026-05-23
+x 2026-05-28 2026-05-17 chequear articulo de cybercirujas +cybercirujas
+x 2026-05-28 2026-05-17 asado chicas de redes +sociales due:2026-05-26
+x 2026-05-19 2026-05-04 chequear entrega de lab 2 +redes due:2026-05-18
+x 2026-05-19 2026-05-17 chequear entregas parciales lab 3 +redes due:2026-05-18
+x 2026-05-19 2026-05-17 descargar notas defensas lab +redes due:2026-05-18
+x 2026-05-17 (B) Tocarli: Arquitectura productiva (kong) +keylab
+x 2026-05-17 (B) Martin: Memoria de usuario manejo de memoria por sesion de navegador +keylab
+x 2026-05-17 (B) Cuidar sueno y sexualidad como dimensiones de salud +salud
+x 2026-05-17 (B) Dar lugar explicito a la sexualidad y al descanso compartido +salud
+x 2026-05-17 (C) Revisar compra de dolares +finanzas due:2026-04-06
+x 2026-05-17 2026-03-31 Inscribirme en malvinas +salud
+x 2026-05-17 2026-03-31 Buscar raspi +proyectos
+x 2026-05-17 2026-03-31 viaje a carlota +negri
+x 2026-05-17 2026-03-31 preparar preguntas de lab 1 para multiples choices +redes
+x 2026-05-17 2026-04-03 completar formulario de extension +redes due:2026-04-06
+x 2026-05-17 2026-04-28 reunion de balance +flisol
+x 2026-05-17 2026-04-28 publicacion de carlas +flisol
+x 2026-05-17 2026-04-28 encuesta final +flisol
+x 2026-05-17 2026-04-28 reactivar visita escuelita +redes
+x 2026-05-17 2026-05-04 preparar videos de charlas relámpago +flisol
+x 2026-05-17 2026-05-04 buscar plata en efectivo +flisol
+x 2026-05-17 2026-05-04 pagar gastos nayla +flisol
+x 2026-05-17 2026-05-04 pagar gastos mmaza +flisol
+x 2026-05-17 2026-05-04 armar reunion de balance y planificacion +flisol
+x 2026-05-17 2026-05-04 pedir placa de radio a pablo +pr
+x 2026-05-17 2026-05-04 armar encuesta 2026 +flisol
+x 2026-05-17 2026-05-04 armar email con encuesta y charlas +flisol
+x 2026-05-17 2026-05-04 enviar email a expositores con sus charlas +flisol
+x 2026-05-17 2026-05-04 armar cuestionario lab 1 +redes
+x 2026-05-17 2026-05-04 armar defensa 1 +redes
+x 2026-05-17 2026-05-04 leer consigna de lab 3 +redes
+x 2026-05-17 comprar termo regalo mama +familia
+x 2026-05-16 (B) Casa propia: pensar mejoras a mediano y largo plazo +casa
+x 2026-05-16 (B) Presupuesto y acuerdos +casa
+x 2026-05-16 (B) Arreglar pintura de casa toto +casa
+x 2026-05-06 2026-05-04 revisar multas +auto due:2026-05-04
+x 2026-05-04 llevar libros a cortazar 17 a 20 +casa due:2026-04-06
+x 2026-04-28 (C) esta semana quizas armar un proyectito de rnn y ltsm +doctorado
+x 2026-04-28 2026-03-31 pagar cuentas abril +finanzas due:2026-04-05
+x 2026-04-28 mandar articulo jaiio +doctorado
+x 2026-04-28 2026-03-31 corregir longitur articulo jaiio +doctorado
+x 2026-04-28 (A) revision de articulo jaiio +doctorado due:2026-04-03
+x 2026-04-28 2026-04-19 asegurar instalaciones de proyetores camaras y compus +flisol
+x 2026-04-28 2026-04-19 asegurar tareas y voluntarios de aulas +flisol
+x 2026-04-19 2026-03-21 revisar acoplamiento de redes +flisol
+x 2026-04-19 mandar mi propuesta de chara a flisol +flisol due:2026-04-02
+x 2026-04-19 2026-04-02 en agosto buscar proyectos para financiar +flisol
+x 2026-04-19 2026-04-02 diseñar poster de difusion +flisol
+x 2026-04-19 2026-03-31 desarmar pileta +casa due:2026-04-03
+x 2026-04-04 2026-03-31 ir a la carlota +negri due:2026-04-04
+x 2026-04-04 mandar audio a susy sbre proyecto de extension +redes due:2026-04-03
+x 2026-04-03 pedir reembolso lentes +finanzas due:2026-04-03
+x 2026-04-03 2026-03-31 armar video invitando a charlas +flisol due:2026-04-03
+x 2026-04-02 2026-04-02 renovar dominio +mantenimiento due:2026-04-02
+x 2026-04-02 (C) Arreglar mueble del garage +mantenimiento
+x 2026-04-02 2026-03-31 organizar te pln +famaf
+x 2026-04-02 2026-04-02 aramr preguntas multiple choices de lab 1 +famaf
+x 2026-04-02 reunion de extension redes +famaf due:2026-04-02
+x 2026-04-02 reunion flisol +flisol due:2026-04-02
+x 2026-04-02 2026-03-31 contestar email de proyecto de extension +famaf due:2026-04-02
+x 2026-04-02 2026-03-31 revisar charlas enciadas, ppinchar a los comprometidos pedir un audio +flisol due:2026-04-01
+x 2026-04-01 2026-03-31 Buscar plantilla +salud
+x 2026-04-01 2026-03-31 Buscar tocadisco +tecnico due:2026-04-01
+x 2026-04-01 llevar ropa a donar a parroquia 17 a 19 +casa due:2026-04-01
+x 2026-04-01 2026-03-31 preguntar si hacemos reuniond e flisol el jueves +flisol due:2026-04-01
+x 2026-04-01 2026-03-31 avisar entrega de redes el lunes 6 a las con informe.md +redes due:2026-04-01
+x 2026-03-31 (B) Redes: Coordinar entornos con Sistemas +famaf
+x 2026-03-31 (A) Borrador jaiio +doctorado
+x 2026-03-31 (A) Escribir borrador articulo de jaiio +doctorado
+x 2026-03-31 (B) autoreparaton 3 +cybercirujas
+x 2026-03-31 2026-03-21 armar convocatoria +flisol
+x 2026-03-31 2026-03-21 escuchar audios de gaby +casa
+x 2026-03-31 (B) Tocarli: Plan de armado de estadisticas (leer documento) +keylab
+x 2026-03-31 (B) Redes: Definir extension / escuelita +famaf
+x 2026-03-31 (A) sacar turno medicos clinico ahora resto en mayo +salud due:2026-05-01
+x 2026-03-31 2026-03-08 pedir venv en los labs. +famaf
+x 2026-03-31 comenzar poc memoria +keylab due:2026-03-11
+x 2026-03-31 2026-03-21 organizar reparaton +cybercirujas
+x 2026-03-31 2026-03-22 revisar mensajes +famaf
+x 2026-03-31 2026-03-22 agregar file browser a +pimineta
+x 2026-03-21 (B) Tiempo de disfrute y conexion +casa
+x 2026-03-21 2026-03-12 transcribir cierre de encuentro +altermundi
+x 2026-03-21 2026-03-12 pasar presentaciones +altermundi
+x 2026-03-19 (A) Revisar lab 1 redes +famaf
+x 2026-03-19 (B) Avisar en el grupo del coro que me gustaria pedir que ensayemos a las 19 +coro
+x 2026-03-19 (B) Armar charla de ia +Codearla due:2026-03-11
+x 2026-03-12 (B) Martin: Estadisticas Analisis +keylab
+x 2026-03-12 (B) Martin: Estadisticas Diseno de sistemas +keylab
+x 2026-03-12 (B) Anunciar flyers de inscripcion para encuentro de tecnologias libres +libreBase
+x 2026-03-12 (B) pedir el 6 de marzo en el trabajo +libreBase
+x 2026-03-12 (B) Ver amigos elegidos exe pablo vale gaby cande +familia
+x 2026-03-12 (C) Parchar bici +mantenimiento
+x 2026-03-12 (C) Activar primera reunion de Flisol? +flisol due:2026-03-11
+x 2026-03-12 2026-03-08 almorzar viejos +familia
+x 2026-03-12 installfest guri +libreBase due:2026-03-11
+x 2026-03-12 (A) Pagar cuentas +finanzas
+x 2026-03-12 2026-03-09 configurar impresora +mantenimiento
+x 2026-03-12 2026-03-11 nutri estudio de composicion +salud due:2026-03-11
+x 2026-03-11 pedir a lila diseño de flyers +flisol due:2026-03-09
+x 2026-03-11 2026-03-09 pagar cuentas +finanzas due:2026-03-09
+x 2026-03-11 2026-03-11 medico clinico +salud due:2026-03-11
+x 2026-03-09 evaluacion desempeño +keylab due:2026-03-09
+x 2026-03-09 psico +salud due:2026-03-09
+x 2026-03-09 2026-03-09 estudiar +doctorado due:2026-03-09
+x 2026-03-09 2026-03-09 running +salud due:2026-03-09
+x 2026-03-08 (B) Martin: Avance pocs wp +keylab
+x 2026-03-08 (C) Actualizar documentacion bancaria +finanzas
+x 2026-03-08 (A) Redes: Revisar lab de APIs +famaf
+x 2026-03-08 2026-03-08 tarea +doctorado
+x 2026-03-08 (A) Armar esquema inicial de propuesta para jaiio +doctorado
+x 2026-03-08 (A) presentar paper sobre localscore en la jaiio +doctorado
+x 2026-03-08 reinscribirse ccad +doctorado
+x 2026-03-07 averiguar asadores famaf +altermundi
+x 2026-03-07 2026-03-05 desayunalmuerzo de cierre +altermundi
+x 2026-03-07 (A) Encuentro de tecnologias libres +cybercirujas due:2026-03-06
+x 2026-03-07 2026-03-05 buscar lentes +salud due:2026-03-05
+x 2026-03-07 2026-03-05 chequear intalaciones aula magna +altermundi due:2026-03-05
+x 2026-03-07 2026-03-05 ensayo coro +coro due:2026-03-05
+x 2026-03-07 2026-03-05 grabar video de julian due:2026-03-05
+x 2026-03-05 (C) Ver pago de vacaciones +finanzas due:2026-03-06
+x 2026-03-05 2026-03-05 copiar aula 2025 redes +famaf
+x 2026-03-05 (A) Entrenar +Salud
+x 2026-03-05 (A) sacar turno clinico +Salud
+x 2026-03-05 (A) email extension +Keylab
+x 2026-03-05 (A) keylab +Keylab
+x 2026-03-05 (A) hablar con nano +Keylab
+x 2026-03-05 (A) psico +Salud
+x 2026-03-05 (A) correr +Salud
+x 2026-03-05 (A) kl +Keylab
+x 2026-03-05 (B) pedido feedback quantum +Keylab
+x 2026-03-05 (B) migracion de flowise test a 3.0.3 +Keylab due:2026-03-05
+x 2026-03-05 (B) backup flowise +Keylab
+x 2026-03-05 (B) pedido de migracion flowise +Keylab
+x 2026-03-05 (A) Clases desde marzo +FaMAF
+x 2026-03-05 (B) Probar GitHub Classrooms para proyectos +FaMAF
+x 2026-03-05 (A) Actividad fisica regular (funcional carreras) +Salud
+x 2026-03-05 (B) Chequeos medicos: Clinico (enero) +Salud
+x 2026-03-05 (B) Retomar nutricionista (mensual) +Salud
+x 2026-03-05 (A) Sostener terapia +Salud
+x 2026-03-05 (B) retomar nutricionista? Febrero post vacaciones +Salud
+x 2026-03-05 (A) Analisis laboratorio y ecografia +Salud
+x 2026-03-05 (A) Ensayo semanal +Coro
+x 2026-03-05 (B) cerrar articulo cybercirujas +Cybercirujas
+x 2026-03-05 (A) Encuentro de tecnologias +Cybercirujas due:2026-03-06
+x 2026-03-05 Implementar calendarAdapter +dev due:2026-03-04
+x 2026-03-05 2025-11-25 Completar análisis de experiments +docs due:2025-11-28
+x 2026-03-05 2026-03-04 hacer compras +casa
+x 2026-03-04 (A) Estudiar redes +Estudio
