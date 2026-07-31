@@ -4,14 +4,16 @@ El modelo **nunca** va hardcodeado en el bucle: se elige con ``AGENTE_MODELO``
 o ``--model``. Eso permite comparar modelos sin tocar código.
 
 Escrituras: por defecto ``dry_run=True`` y ``allow_write=False``. Solo con
-``--write`` se habilita mutar disco, y aun así ``TodoStore`` pide confirmación
-vía callback. Los evals usan fixtures + dry-run y nunca tocan los archivos reales.
+``--write`` se habilita mutar disco, y aun así ``TodoStore`` exige un callback
+de confirmación (o ``--yes`` en la CLI). Los evals usan fixtures + dry-run y
+nunca tocan los archivos reales. ``--write --fixtures`` y ``--write --demo``
+están prohibidos.
 
 Las listas viven en ``~/Sync/`` (carpeta sincronizada), no en la raíz del home.
 Hay copias viejas en ``~/todo.txt`` y ``~/done.txt`` que quedaron desactualizadas
-en marzo: apuntar ahí da respuestas plausibles pero falsas.
+en marzo: apuntar ahí da respuestas plausibles pero falsas. El primer contacto
+didáctico usa ``--demo`` (``demo_todo.txt`` / ``demo_done.txt``), no Sync.
 """
-
 from __future__ import annotations
 
 import os
@@ -54,11 +56,6 @@ class Settings:
         default_factory=lambda: os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
     )
 
-    @property
-    def can_write(self) -> bool:
-        """Solo True si se pidió escritura y no estamos en dry-run."""
-        return self.allow_write and not self.dry_run
-
 
 def fixtures_dir() -> Path:
     """Copia congelada de todo/done para el benchmark (evals/fixtures/)."""
@@ -66,8 +63,16 @@ def fixtures_dir() -> Path:
 
 
 def use_fixtures(settings: Settings) -> Settings:
-    """Apunta todo/done a fixtures. Mutates ``settings`` y lo devuelve."""
+    """Apunta todo/done al snapshot Sync congelado. Mutates ``settings``."""
     root = fixtures_dir()
     settings.todo_path = root / "todo.txt"
     settings.done_path = root / "done.txt"
+    return settings
+
+
+def use_demo_fixtures(settings: Settings) -> Settings:
+    """Apunta todo/done al fixture didáctico sintético. Mutates ``settings``."""
+    root = fixtures_dir()
+    settings.todo_path = root / "demo_todo.txt"
+    settings.done_path = root / "demo_done.txt"
     return settings

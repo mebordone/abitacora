@@ -1,14 +1,16 @@
 """Interfaz de línea de comandos: ``abitacora`` / ``uv run abitacora``.
 
 Por defecto:
-- Lee ``~/Sync/todo.txt`` y ``~/Sync/done.txt`` (o ``--fixtures`` / ``--todo`` / ``--done``).
+- Lee ``~/Sync/todo.txt`` y ``~/Sync/done.txt``.
 - Dry-run: no escribe a disco.
 - Muestra el rastro de herramientas (desactivable con ``--quiet``).
 
-Con ``--write``: habilita mutaciones y pide confirmación ``sí/no`` por cada
-propuesta de escritura.
+Flags didácticos:
+- ``--demo``: fixture sintético (``demo_todo.txt`` / ``demo_done.txt``).
+- ``--fixtures``: snapshot Sync congelado (benchmark interno).
 
-Con ``--stream``: imprime la respuesta final a medida que llega (opt-in).
+Con ``--write``: habilita mutaciones y pide confirmación ``sí/no`` (o ``--yes``).
+``--write`` no se combina con ``--demo`` ni ``--fixtures``.
 """
 
 from __future__ import annotations
@@ -18,7 +20,8 @@ import sys
 from pathlib import Path
 
 from abitacora.agent import Agent
-from abitacora.config import Settings, use_fixtures
+from abitacora.config import Settings, use_demo_fixtures, use_fixtures
+from abitacora.preflight import run_preflight
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,12 +43,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--write",
         action="store_true",
-        help="Habilita escrituras reales. Sigue pidiendo confirmación sí/no.",
+        help="Habilita escrituras reales. Sigue pidiendo confirmación sí/no (salvo --yes).",
+    )
+    parser.add_argument(
+        "--yes",
+        "-y",
+        action="store_true",
+        help="Con --write: confirma todas las escrituras sin preguntar. Sin --write es error.",
+    )
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Usa evals/fixtures/demo_todo.txt y demo_done.txt (recorrido didáctico).",
     )
     parser.add_argument(
         "--fixtures",
         action="store_true",
-        help="Usa evals/fixtures/todo.txt y done.txt en lugar de los del home.",
+        help="Usa evals/fixtures/todo.txt y done.txt (snapshot Sync; benchmark interno).",
     )
     parser.add_argument(
         "--todo",
@@ -67,6 +81,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Imprime la respuesta final en streaming (solo CLI; evals no lo usan).",
     )
+    parser.add_argument(
+        "--skip-preflight",
+        action="store_true",
+        help="No comprueba Ollama ni archivos antes de arrancar (solo depuración).",
+    )
     return parser
 
 
@@ -77,11 +96,43 @@ def confirm_cli(proposal: str) -> bool:
     return answer in {"s", "si", "sí", "y", "yes"}
 
 
+def validate_flag_combos(args: argparse.Namespace) -> None:
+    """Sale con código 2 si la combinación de flags es inválida."""
+    if args.yes and not args.write:
+        print("Error: --yes solo tiene sentido con --write.", file=sys.stderr)
+        raise SystemExit(2)
+    if args.demo and args.fixtures:
+        print("Error: no combines --demo y --fixtures.", file=sys.stderr)
+        raise SystemExit(2)
+    if args.write and args.fixtures:
+        print(
+            "Error: --write --fixtures está prohibido "
+            "(no se mutan los fixtures de evaluación).",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+    if args.write and args.demo:
+        print(
+            "Error: --write --demo está prohibido "
+            "(no se mutan los fixtures didácticos versionados).",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+    if (args.demo or args.fixtures) and (args.todo or args.done):
+        print(
+            "Error: no combines --demo/--fixtures con --todo/--done.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+
 def make_settings(args: argparse.Namespace) -> Settings:
     settings = Settings()
     if args.model:
         settings.model = args.model
-    if args.fixtures:
+    if args.demo:
+        use_demo_fixtures(settings)
+    elif args.fixtures:
         use_fixtures(settings)
     if args.todo:
         settings.todo_path = Path(args.todo).expanduser().resolve()
@@ -104,7 +155,6 @@ def run_once(agent: Agent, pregunta: str, verbose: bool, stream: bool) -> int:
         streamed["any"] = True
         print(piece, end="", flush=True)
 
-    # Reasignar callback por turno para poder detectar si se streameó.
     if stream:
         agent.on_token = on_token
     else:
@@ -112,7 +162,7 @@ def run_once(agent: Agent, pregunta: str, verbose: bool, stream: bool) -> int:
 
     result = agent.run(pregunta, verbose=verbose)
     if stream and streamed["any"]:
-        print()  # newline tras el stream
+        print()
 
     if verbose and result.tool_calls:
         print()
@@ -154,8 +204,22 @@ def interactive(agent: Agent, verbose: bool, stream: bool) -> int:
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
+    validate_flag_combos(args)
+
     settings = make_settings(args)
-    confirm = confirm_cli if settings.allow_write else None
+
+    if not args.skip_preflight:
+        errors = run_preflight(settings)
+        if errors:
+            for msg in errors:
+                print(f"Error: {msg}", file=sys.stderr)
+                print(file=sys.stderr)
+            raise SystemExit(1)
+
+    if settings.allow_write:
+        confirm = (lambda _proposal: True) if args.yes else confirm_cli
+    else:
+        confirm = None
     agent = Agent(settings, confirm=confirm)
     verbose = not args.quiet
 
