@@ -36,7 +36,8 @@ Necesitás espacio en disco (~7 GB) y RAM/VRAM suficientes para cargar el modelo
 ### 3. Clonar, instalar y tests (sin Ollama)
 
 ```bash
-cd agente-minimo
+git clone https://github.com/mebordone/abitacora.git
+cd abitacora
 uv sync
 uv run pytest -q
 ```
