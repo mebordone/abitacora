@@ -1,5 +1,7 @@
 # abitacora
 
+*A small, didactic local agent that manages todo.txt tasks with Ollama models. Built to understand how agents work inside. Spanish documentation below.*
+
 Agente local **didáctico** para administrar tareas en formato [todo.txt](http://todotxt.org/), con modelos de lenguaje locales ([Ollama](https://ollama.com)). Proyecto minimal pero funcional para entender agentes por dentro: el bucle, las herramientas, sus parámetros, los tradeoffs y las problemáticas de los LLM locales.
 
 Soporta el formato completo de todo.txt: prioridad `(A)`, fecha de creación, fecha de completado, proyectos `+`, contextos `@` y `due:`.
